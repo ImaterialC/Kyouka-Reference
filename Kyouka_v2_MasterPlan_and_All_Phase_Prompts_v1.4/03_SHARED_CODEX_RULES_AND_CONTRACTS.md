@@ -104,7 +104,7 @@ CREATE VIRTUAL TABLE IF NOT EXISTS fts_extracted_text USING fts5(
 
 - **Required Phase 1 `StateStore` Helpers (Prevents Phase 2 -> Phase 4 Coupling):**
   - `get_entry_observation_bounds(pool: str, logical_path: str) -> tuple[str | None, str | None]`: Returns First Seen and Last Content Change. First Seen is the earliest snapshot containing the path. Last Content Change is the latest snapshot where the asset was newly added/re-added or its md5_hash differs from the immediately previous committed snapshot; url_hash/size-only changes do not count. Join both snapshot IDs to truth_version; NEVER use lexical MIN/MAX(truth_version).
-  - `get_local_inventory_stages(pool: str, logical_path: str, md5_hash: str | None = None) -> list[dict]`: Returns locally recorded stages (`downloaded`, `extracted`, `converted`) and paths.
+  - `get_local_inventory_stages(pool: str, logical_path: str, md5_hash: str | None = None) -> list[dict]`: Returns locally recorded stages (`downloaded`, `extracted`, `converted`, `unavailable`) and paths.
 
 ---
 

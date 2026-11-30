@@ -29,7 +29,7 @@
    - Add `[project.scripts] kyouka = "kyouka.main:main"`.
    - Create `src/kyouka/__init__.py` (`__version__ = "2.0.0-dev"`), `src/kyouka/__main__.py` (calls `raise SystemExit(main())`), `src/kyouka/main.py` (minimal stub supporting `--version` / `--help` with zero `PySide6` import), `launch_kyouka.bat` (`py -3.12 -m kyouka %*`), and empty `__init__.py` files for subpackages (`core`, `cdn`, `db`, `context`, `delta`, `pipeline`, `ui`).
    - Create `config/settings.default.json`, `config/tree_rules.json` (with verified `a/icon_icon_item_` and `a/icon_icon_equipment_` prefixes plus other evidence-backed rules), and `config/presets.json` matching the v1.4 shared contracts. Do NOT create or track config/user_labels.json.
-   - Install package in editable mode right after creating `pyproject.toml`: `py -3.12 -m pip install --no-build-isolation -e ".[dev]"` so `py -3.12 -m kyouka --version` works immediately.
+   - Install package in editable mode right after creating `pyproject.toml`: `py -3.12 -m pip install -e ".[dev]"` so `py -3.12 -m kyouka --version` works immediately.
 
 ### Commit 2 — Pure `story_codec.py` Port, `config/glossary.json` & Migrated Tests
 1. **Pure `story_codec.py` Whitelist (`src/kyouka/pipeline/story_codec.py`):**
@@ -56,7 +56,7 @@
 
 ## Phase 1A Exit Gates
 - Run archive gate before cleanup; if any local check fails, stop without deleting anything.
-- Run py -3.12 -m pip install --no-deps --no-build-isolation -e .
+- Run py -3.12 -m pip install --no-deps -e .
 - Run py -3.12 -m pytest -m "not slow" -q --tb=short and verify py -3.12 -m kyouka --help / --version do not import PySide6.
 - Verify no user data or master.db was deleted or modified; only tracked legacy paths were removed.
 - Output G8 report and Public Interface Summary. Stop before Phase 1B.

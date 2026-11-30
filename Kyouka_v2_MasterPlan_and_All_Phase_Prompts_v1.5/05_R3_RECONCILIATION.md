@@ -17,7 +17,7 @@
 ## Modified rather than copied verbatim
 
 - **Asset class vs tree group:** use explicit config rules. Do not equate all Textures & UI tree members with the texture object class. unit_chara_name and event_shiori_teaser stay other pending object evidence. Their tree grouping can still be useful.
-- **Texture prefixes:** explicit texture class for bg paths, icon item/equipment/unit paths and story still/spine-still paths. a/storydata_<numeric-id>.unity3d is story. a/unit_chara_name and event_shiori_teaser remain other pending Unity type evidence. Remove unverified a/icon_unit alias.
+- **Texture prefixes:** explicit texture class for bg paths, verified item/equipment icon paths and story still/spine-still paths. Do not add a unit-icon path rule without a matching live path/object evidence check. a/storydata_<numeric-id>.unity3d is story. a/unit_chara_name and event_shiori_teaser remain other pending Unity type evidence. Remove unverified a/icon_unit alias.
 - **Composition root:** AppServices is the one facade passed to CLI and MainWindow; do not inject/wire several independent DB/service constructors into both front ends.
 - **Phase 6 integration:** Phase 3B provides converter registry; Phase 6 registers movie/audio handlers through AppServices. No low-level runner rewrite.
 - **Raw DB export:** add export-db command and GUI action; no arbitrary SQL string or query DSL. Table/column identifiers are allowlisted and values parameterized.

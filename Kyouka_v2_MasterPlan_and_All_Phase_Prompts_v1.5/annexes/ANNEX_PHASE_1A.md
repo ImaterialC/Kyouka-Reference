@@ -9,7 +9,7 @@ Allowed: .gitignore, pyproject.toml, README.md, launch_kyouka.bat; src/kyouka/__
 ## Archive and cleanup contract
 
 - Pull current KAE main. PR #1 is merged.
-- Verify local legacy-v1-archive tag and ZIP before any cleanup. Expected pre-cleanup remote baseline is 19a30be830a5a9d926762c2a7fca0183ad4edbe1, but a local tag must be checked for complete legacy tree contents.
+- Verify local legacy-v1-archive tag and ZIP before any cleanup. Expected pre-cleanup remote baseline is 19a30be830a5a9d926762c2a7fca0183ad4edbe1. If no local archive tag exists, tag this exact fetched commit only after confirming its tree contains the complete legacy paths; do not tag the current working HEAD or a post-cleanup tree.
 - ZIP test: ZipFile.testzip() is None; members OLD/ and modules/story_codec.py exist.
 - Run git status --ignored --short. Stop if any untracked/ignored user data exists in cleanup paths.
 - Commit .gitignore before cleanup. Ignore anchored /data/, /workspace/, /tools/, /dist/, /build/, /config/settings.json and /config/user_labels.json plus DB/sidecar/media/cache/build artifacts.

@@ -90,3 +90,17 @@ Expected dispatch map coverage:
 - DATE-01 tables → context-only allowlist, never CDN candidate
 
 For label display, inspect table_info and select only from an explicit candidate allowlist. If no approved text field exists, display Rule ID + entity ID. FTS PK JSON malformed or wrong-length yields a diagnostic and no lookup.
+
+
+## Bulk scan query forms
+
+Every lookup_sql has a matching scan_sql, with the same selected output columns and no WHERE predicate:
+- UNIT-01 scan: `SELECT u.unit_id,u.prefab_id,u.prefab_id_battle,p.unit_name,p.voice_id FROM unit_data AS u LEFT JOIN unit_profile AS p ON p.unit_id=u.unit_id`.
+- UNIT-02 scan: `SELECT u.unit_id,s.story_id,s.story_group_id FROM unit_data AS u JOIN story_detail AS s ON s.story_group_id=(u.unit_id / 100)`.
+- STORY-01 scan: `SELECT story_id,story_group_id FROM story_detail`.
+- STORY-02 scan: `SELECT story_id,story_group_id FROM event_story_detail`.
+- STORY-03 scan: `SELECT story_id,story_group_id FROM tower_story_detail`.
+- EVENT-02 scan: `SELECT event_id,start_time,end_time FROM shiori_event_list`.
+- VISUAL-01 scan: `SELECT still_id,story_id,story_group_id FROM still`.
+- ITEM-01 scans: `SELECT item_id FROM item_data` and `SELECT equipment_id FROM equipment_data`.
+These are static statements selected by rule ID, never assembled from user input. Runtime lookup values use ?; table/column identifiers in other dynamic introspection are quoted and allowlisted. Stream results with fetchmany; do not build a full list of DB rows in memory.

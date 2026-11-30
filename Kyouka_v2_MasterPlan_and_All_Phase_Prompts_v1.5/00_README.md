@@ -23,7 +23,7 @@ v1.5 replaces v1.4. This is a clean specification, not a patch/override stack. D
 1. Pull KAE main. KAE PR #1 is already MERGED (merge commit `19a30be830a5a9d926762c2a7fca0183ad4edbe1`); do not ask the owner to merge it again.
 2. Confirm local `docs/audit/resolver-rule-table.md` has one first seven-column rules table followed by evidence notes. Do not edit that source file during normal v2 implementation.
 3. The KAE remote tag list was empty at audit time. On the Windows machine:
-   - Check whether `legacy-v1-archive` already exists and points to a commit whose tree contains `OLD/`, `OLD2/`, `modules/story_codec.py` and the legacy root entrypoint.
+   - Check whether `legacy-v1-archive` already exists and points to a commit whose tree contains `OLD/`, `OLD2/`, `modules/story_codec.py` and the legacy root entrypoint. If absent, create it at the exact verified pre-cleanup commit 19a30be830a5a9d926762c2a7fca0183ad4edbe1 only after fetching/verifying that commit locally; never tag the current working HEAD.
    - If it exists and the tree is complete, preserve it. If absent, verify the clean local HEAD is the pre-cleanup KAE tree (expected remote baseline `19a30be830a5a9d926762c2a7fca0183ad4edbe1`) before creating the tag. Never tag a post-cleanup or guessed tree.
    - Push the verified tag and confirm the remote tag resolves to the same SHA.
 4. Verify `D:\\Kyouka-Asset-Explorer_ARCHIVE_2026-11-30.zip` exists, `ZipFile.testzip()` returns `None`, and members include `OLD/` and `modules/story_codec.py`.

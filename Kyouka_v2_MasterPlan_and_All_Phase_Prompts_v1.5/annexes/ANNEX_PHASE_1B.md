@@ -207,3 +207,14 @@ This intentionally does not add an unverified `a/icon_unit_` alias or assign `un
 ## Required observation test sequence
 
 Create snapshots showing: initial asset; same MD5; URL-only change; size-only change; MD5 change; path absence; re-add. First Seen remains initial; Last Content Change moves only on MD5 change or re-add. Compare snapshot IDs, then join TruthVersion values; never sort version strings lexically.
+
+
+## Filesystem helper API owned by Phase 1B
+
+Implement and test these in core/fsutil.py:
+- replace_with_retry(src: Path,dst: Path,retries=10,base_delay=0.05) — same-volume atomic replace with bounded retry for transient Windows sharing/permission errors.
+- sanitize_windows_filename(name,max_len=120) — remove Windows-illegal/control chars; guard CON/PRN/AUX/NUL/COM1-9/LPT1-9.
+- nearest_existing_ancestor(path) — walk up to existing parent for disk-space queries.
+- free_disk_bytes(path) — use shutil.disk_usage on nearest existing ancestor.
+
+Phase 3A may add only narrowly scoped filesystem helpers if a proven need was not included here; it must not fork/duplicate these functions.

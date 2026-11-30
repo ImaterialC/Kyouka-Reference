@@ -12,7 +12,7 @@
 ## Frozen entrypoints
 
 - cli_entry.py calls multiprocessing.freeze_support first, dispatches CLI and never launches GUI.
-- gui_entry.py calls freeze_support first and directly imports GUI launch. Do not package main.py as both executables.
+- gui_entry.py calls freeze_support first and directly imports GUI launch from kyouka.ui.main_window. Do not package main.py as both executables.
 - PyInstaller Analysis uses pathex=['src']; collect only required data/native extensions based on actual installed packages and build warnings. No speculative dependency list or blind collect_submodules sweep.
 - Two EXE targets share one onedir COLLECT: GUI console=False, CLI console=True. GUI logging handles stdout/stderr None.
 - Bundle defaults/glossary/tree/presets and resolver evidence; do not bundle user_labels.json.
@@ -22,10 +22,3 @@
 
 Run tests before version bump. Bump to 2.0.0 in a separate release commit, then rerun all tests and frozen smoke. Verify importlib.metadata version == kyouka.__version__.
 Document queue is not persisted: resume uses .part, local inventory and re-selection. Document snapshot/history growth; pruning stays an owner decision.
-
-
-## Exact executable entrypoints and frozen build
-
-`gui_entry.py`: call multiprocessing.freeze_support() first, then directly import and launch `kyouka.ui.main_window.launch_gui`. It does not dispatch through the CLI.
-`cli_entry.py`: call freeze_support() first, import `kyouka.cli.run_cli`, dispatch argv or --help, and never import GUI/PySide6.
-PyInstaller Analysis uses pathex=["src"]. Create two EXE objects with exclude_binaries=True and one shared COLLECT. GUI console=False; CLI console=True. Include only verified hidden imports/data/native packages from actual build analysis; do not blindly collect all kyouka submodules.

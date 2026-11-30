@@ -43,7 +43,7 @@ get_local_inventory_stages includes downloaded, extracted, converted and unavail
 
 ## Path/config rules
 
-get_resource_path resolves bundled read-only resources from sys._MEIPASS when frozen, otherwise repo root. get_runtime_root resolves mutable state from executable directory when frozen, otherwise repo root. For config.paths values: absolute values are honored as-is; relative values resolve under get_runtime_root(). Settings deep merge preserves unknown nested keys.
+get_resource_path resolves bundled read-only resources from sys._MEIPASS when frozen, otherwise repo root. get_runtime_root resolves mutable state from executable directory when frozen, otherwise repo root. For config.paths values: absolute values are honored as-is; relative values resolve under get_runtime_root(). Both config/settings.json and optional config/user_labels.json live under runtime root; user_labels is never a bundled resource, is not tracked/bundled and missing means no overrides. Settings deep merge preserves unknown nested keys.
 
 Canonical settings.default.json minimum:
 - paths: data_dir=data, cache_dir=data/cache, db_dir=data/db, master_db="", workspace_dir=workspace, handoff_dir=workspace/handoff, bepinex_redirect_dir=""
@@ -75,7 +75,6 @@ Recommended tree rules and class defaults:
 - a/storydata_spine_still_: group=story, subfolder=Story Stills (Spine), asset_class=texture
 - a/storydata_still_: group=story, subfolder=Story Stills, asset_class=texture
 - a/storydata_: group=story, subfolder=ADV Stories, asset_class=story only for numeric-id .unity3d basename
-- a/icon_icon_unit_: group=textures_ui, subfolder=Unit Icons, asset_class=texture
 - a/icon_icon_item_: group=textures_ui, subfolder=Item Icons, asset_class=texture
 - a/icon_icon_equipment_: group=textures_ui, subfolder=Equipment Icons, asset_class=texture
 - a/bg_: group=textures_ui, subfolder=Backgrounds, asset_class=texture

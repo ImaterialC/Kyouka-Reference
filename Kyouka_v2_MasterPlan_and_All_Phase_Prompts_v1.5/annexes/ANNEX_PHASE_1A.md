@@ -13,7 +13,7 @@ Allowed: .gitignore, pyproject.toml, README.md, launch_kyouka.bat; src/kyouka/__
 - ZIP test: ZipFile.testzip() is None; members OLD/ and modules/story_codec.py exist.
 - Run git status --ignored --short. Stop if any untracked/ignored user data exists in cleanup paths.
 - Commit .gitignore before cleanup. Ignore anchored /data/, /workspace/, /tools/, /dist/, /build/, /config/settings.json and /config/user_labels.json plus DB/sidecar/media/cache/build artifacts.
-- Cleanup uses git rm only on exact tracked legacy paths: OLD/, OLD2/, legacy modules/, legacy root scripts/batch files, legacy tutorials and tracked placeholders named in the Phase 1A prompt. Preserve .github/, CONTRIBUTING.md, .gdrive-sync-filter, LICENSE, docs/audit/* and tests/test_manifest_parser_fixture.py unchanged; the manifest fixture is self-contained.
+- Cleanup uses git rm only on these tracked paths when present: OLD/, OLD2/, modules/, Kyouka-Asset-Explorer.py, Kyouka-Asset-Explorer.bat, requirements.txt, docs/TUTORIAL_ID.md, docs/TUTORIAL_EN.md, exports/.gitkeep, input/.gitkeep, output/.gitkeep, text/.gitkeep and manifests/README.md. Preserve .github/, CONTRIBUTING.md, .gdrive-sync-filter, LICENSE, docs/audit/* and tests/test_manifest_parser_fixture.py unchanged; the manifest fixture is self-contained.
 - If master.db-shm/master.db-wal are tracked, use git rm --cached only after examining local sidecars. Never remove/move local master.db or any user data.
 - Commit order: (1) ignore/package scaffold, (2) codec + data + tests, (3) tracked-only cleanup. Failed archive gate blocks commit 3.
 

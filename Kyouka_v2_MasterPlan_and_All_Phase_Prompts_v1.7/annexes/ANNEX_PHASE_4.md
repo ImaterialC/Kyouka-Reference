@@ -1,4 +1,4 @@
-# Annex — Phase 4: CDN/DB Delta and Reports (v1.6)
+# Annex — Phase 4: CDN/DB Delta and Reports (v1.7)
 
 ## CDN delta
 

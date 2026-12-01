@@ -71,7 +71,7 @@ Do not implement production checksum verification until Phase 0 passes one real 
 
 For every discovered submanifest, write a cdn_manifests status row: fetched/ready, empty, unavailable or error. Unknown manifest names remain in the catalog and are grouped under Other / Unclassified; do not silently omit them.
 
-Snapshot all successfully required pools atomically according to the accepted Phase 0 policy. Identical manifest_set_hash creates no duplicate snapshot. Conflicting duplicate path identities produce diagnostics and deterministic resolution rules.
+A snapshot is committed only when every manifest marked required for the selected sync has been fetched and parsed successfully under the accepted Phase 0 policy. If a required manifest fails, abort the new snapshot transaction and keep the previous active snapshot unchanged; record the failed attempt separately in diagnostics without presenting a partial snapshot as current. A manifest explicitly marked optional by the accepted Phase 0 policy may be recorded as unavailable without blocking the snapshot, but this status must remain visible in cdn_manifests and the sync report. Identical manifest_set_hash creates no duplicate snapshot. Conflicting duplicate path identities produce diagnostics and deterministic resolution rules.
 
 ## Catalog Tree and Smart Views
 

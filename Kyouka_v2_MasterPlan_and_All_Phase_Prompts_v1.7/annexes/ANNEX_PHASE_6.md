@@ -1,4 +1,4 @@
-# Annex — Phase 6: Optional Media, Tool Health, Packaging and v2.0.0 Release (v1.6)
+# Annex — Phase 6: Optional Media, Tool Health, Packaging and v2.0.0 Release (v1.7)
 
 ## External media adapters
 

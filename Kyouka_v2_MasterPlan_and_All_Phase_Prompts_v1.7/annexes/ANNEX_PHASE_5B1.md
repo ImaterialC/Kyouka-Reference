@@ -1,4 +1,4 @@
-# Annex — Phase 5B-1: GUI Shell, Kyouka Branding and Queue (v1.6)
+# Annex — Phase 5B-1: GUI Shell, Kyouka Branding and Queue (v1.7)
 
 ## Layout and worker ownership
 

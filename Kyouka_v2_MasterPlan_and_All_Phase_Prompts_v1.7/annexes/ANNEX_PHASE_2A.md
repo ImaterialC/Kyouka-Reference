@@ -1,4 +1,4 @@
-# Annex — Phase 2A: MasterDB Reader Lease, WAL Safety and Updater (v1.6)
+# Annex — Phase 2A: MasterDB Reader Lease, WAL Safety and Updater (v1.7)
 
 ## Active DB discovery
 

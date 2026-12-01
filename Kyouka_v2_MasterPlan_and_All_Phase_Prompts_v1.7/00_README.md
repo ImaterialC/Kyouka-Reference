@@ -5,7 +5,7 @@
 **Runtime:** Windows x64, Python 3.12, UnityPy 1.25.x, PySide6  
 **Status:** Planning candidate. Phase 0 evidence gate is mandatory before any implementation or destructive cleanup.
 
-v1.7 supersedes v1.6 as the active planning package. v1.6 remains unchanged as historical reference. Do not mix prompts or annexes between releases.
+v1.7 supersedes v1.6 as the active planning package. v1.6 remains unchanged as historical reference. Do not mix prompts or annexes between releases. Phase contracts that did not need R5 changes are carried forward from v1.6 without functional changes; their headers are refreshed to v1.7 so the package version remains unambiguous.
 
 ## 1. Why v1.7 exists
 

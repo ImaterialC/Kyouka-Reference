@@ -1,25 +1,29 @@
 # Kyouka Reference
 
-This repository contains the planning, evidence and review records for Kyouka Asset Explorer.
+This repository stores planning, evidence and review records for Kyouka Asset Explorer.
 
-## Current execution specification
+## Current planning candidate: v1.7
 
-**Use v1.6 as the current planning candidate.** It incorporates the R4Qwen, R4GPT and R4Gemini reviews, plus the owner-requested Convert control, external audio/video tool indicators, splash/icons, About/Support, Kyouka theme and optional Spine skeleton builder.
+Use Kyouka v2 Master Plan and All Phase Prompts v1.7 as the current planning candidate. It adds a mandatory, read-only Phase 0 for auditing Kyouka, PAE and PriconneAssetExtractor/NewDataMiner before any implementation or destructive cleanup.
 
-- [Kyouka v2 Master Plan & All Phase Prompts v1.6](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.6/00_README.md)
-- [Master Plan](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.6/01_MASTER_PLAN.md)
-- [R4 Reconciliation](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.6/05_R4_RECONCILIATION.md)
-- [Phase Annexes](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.6/annexes/)
-- [Phase Prompts](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.6/prompts/)
+- [v1.7 execution package](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.7/00_README.md)
+- [v1.7 Master Plan](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.7/01_MASTER_PLAN.md)
+- [R5 reconciliation](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.7/06_R5_RECONCILIATION.md)
+- [Prior-art overlap matrix](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.7/07_PRIOR_ART_OVERLAP_MATRIX.md)
+- [Phase annexes](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.7/annexes/)
+- [Phase prompts](Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.7/prompts/)
 
-v1.5 and previous planning releases are retained as historical references. Do not combine prompts or annexes from different release folders. The v1.6 README defines the owner preflight and phase order.
+v1.6 and earlier packages remain historical references. Do not combine phase prompts across release folders.
 
-## Reviews and evidence
+## R5 review source note
 
-- [R4Qwen](R4Qwen.md)
-- [R4GPT](R4GPT.md)
-- [R4Gemini](R4Gemini.md)
+The root-level links R5Qwen.md, R5GPT.md and R5Gemini.md were not present in the checked main tree. Accessible files were found under Phase 0: the R5Qwen-named export, R5Gemini export and a separate R5Claude report. The R5Qwen-named file internally identifies its reviewer as ChatGPT; no separate R5GPT.md was found. v1.7 records this provenance discrepancy and does not silently relabel the reviews.
+
+## Repositories used as prior-art inputs
+
 - [Kyouka Asset Explorer](https://github.com/ImaterialC/Kyouka-Asset-Explorer)
-- [Misora Editor assets reference](https://github.com/ImaterialC/Misora-Editor/tree/main/assets)
+- [priconne-asset-extractor](https://github.com/ImaterialC/priconne-asset-extractor)
+- [PriconneAssetExtractor](https://github.com/ImaterialC/PriconneAssetExtractor)
+- [Misora Editor](https://github.com/ImaterialC/Misora-Editor)
 
-The Kyouka reference screenshots in beta/ are design inputs for the UI phase. Implementers must inspect the original images directly before recording theme tokens or reproducing dialog layouts.
+The images in beta/ are UI design references. Implementers must inspect the originals directly before sampling Kyouka theme tokens or reproducing dialog layouts.

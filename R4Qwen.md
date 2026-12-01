@@ -1,13 +1,3 @@
-### USER
-saya berencana membuat ulang program datamine
-https://github.com/ImaterialC/Kyouka-Asset-Explorer
-
-hasil rencana sudah dibuat oleh para AI master plan dan prompt sudah dibuat.
-anda dimohon mengkritisi, menyempurnakan draft rencana ini sebelum akirnya di eksekusi dengan sangat efisien dan tepat sasaran tanpa harus refisi dan banyak token..
-
-semua masterplan dan draft prompt ada di:
-https://github.com/ImaterialC/Kyouka-Reference/tree/main/Kyouka_v2_MasterPlan_and_All_Phase_Prompts_v1.5
-
 ### ASSISTANT
 Saya sudah melihat gambaran repo asli dan struktur foldernya. Sekarang saya akan membaca isi lengkap masterplan dan daftar semua file prompt/annex agar kritiknya berbasis isi aktual, bukan tebakan.
 Saya sudah membaca seluruh paket v1.5 (6 dokumen inti + 11 annex + 11 prompt), membandingkannya dengan kode legacy KAE, dan **memverifikasi langsung ke CDN live Cygames serta blob Git asli** — bukan sekadar membaca draft. Hasilnya: rencana ini sudah ~90% siap eksekusi; arsitekturnya matang. Ada beberapa cacat spesifik yang kalau dibiarkan akan memicu G2 stop / rework di sesi awal. Di bawah ini kritik yang sudah saya saring agar Anda cukup menambal poin-poin ini lalu eksekusi sekali jalan.

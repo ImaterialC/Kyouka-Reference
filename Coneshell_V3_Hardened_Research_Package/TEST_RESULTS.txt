@@ -10,4 +10,13 @@ $ python -m pytest -q
 ...................................                                      [100%]
 35 passed in 1.19s
 
-This local result is for the hardened candidate branch before GitHub Actions validation. It does not claim Windows validation or a real CDB/certificate/tally replay.
+Exact-head GitHub Actions validation
+Commit: 18271219c330d712d3b784b866877022b86a96e9
+Run: https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059
+
+- Ubuntu latest: 7/7 SHA-256 entries passed; compileall passed; 35 passed.
+- Windows latest: 7/7 SHA-256 entries passed; compileall passed; 34 passed, 1 skipped.
+- The Windows skip is the FIFO-only test because os.mkfifo is unavailable on that platform.
+- The Unicode output-path test uses Unicode + # on Windows; POSIX additionally tests ? because ? cannot appear in a Windows filename.
+
+These results validate synthetic tests only. No retail CDB/tally/certificate was used, and no writer, repacker, or Phase C approval is implied.

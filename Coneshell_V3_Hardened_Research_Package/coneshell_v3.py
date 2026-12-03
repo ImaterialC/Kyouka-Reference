@@ -450,14 +450,29 @@ def _paths_alias(first: Path, second: Path) -> bool:
 def _validate_input_file(path: Path, limits: ReadLimits, *, stage: str) -> bytes:
     _reject_link_components(path)
     try:
-        with path.open("rb") as stream:
+        # Inspect the final component before opening it: opening a FIFO in read
+        # mode can otherwise block before fstat gets a chance to reject it.
+        path_stat = path.lstat()
+        if _is_reparse_or_symlink(path) or not stat.S_ISREG(path_stat.st_mode):
+            raise CdbError(stage, "Input must be a regular non-symlink file.")
+        open_flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(os.fspath(path), open_flags)
+        with os.fdopen(fd, "rb") as stream:
             before = os.fstat(stream.fileno())
-            if not stat.S_ISREG(before.st_mode):
-                raise CdbError(stage, "Input must be a regular file.")
+            if not stat.S_ISREG(before.st_mode) or not os.path.samestat(path_stat, before):
+                raise CdbError(stage, "Input file identity changed between path inspection and open.")
             if before.st_size <= 0 or before.st_size > limits.max_input_bytes:
                 raise CdbError(
                     stage,
                     f"Input size must be between 1 and {limits.max_input_bytes} bytes; got {before.st_size}.",
+                )
+            # The V3 path holds the raw file, a ciphertext slice, an AES-GCM
+            # input buffer (ciphertext || tag), and the returned plaintext at
+            # peak. Reject a caller-supplied workspace ceiling before reading.
+            if 4 * before.st_size > limits.max_workspace_bytes:
+                raise CdbError(
+                    stage,
+                    "Estimated raw/header/AES-GCM input and plaintext buffers exceed configured workspace limit.",
                 )
             data = stream.read(limits.max_input_bytes + 1)
             after = os.fstat(stream.fileno())
@@ -468,7 +483,11 @@ def _validate_input_file(path: Path, limits: ReadLimits, *, stage: str) -> bytes
     if len(data) > limits.max_input_bytes:
         raise CdbError(stage, f"Input exceeded the {limits.max_input_bytes}-byte read limit.")
     if len(data) != before.st_size or after.st_size != before.st_size:
-        raise CdbError(stage, "Input changed while it was being read.")
+        raise CdbError(stage, "Input changed size while it was being read.")
+    if not os.path.samestat(before, after):
+        raise CdbError(stage, "Input file identity changed while it was being read.")
+    if (before.st_mtime_ns, before.st_ctime_ns) != (after.st_mtime_ns, after.st_ctime_ns):
+        raise CdbError(stage, "Input file content or metadata changed while it was being read.")
     return data
 
 
@@ -594,6 +613,43 @@ def _hash_expected(value: str | None, length: int, label: str) -> str | None:
     if not re.fullmatch(rf"[0-9a-f]{{{length}}}", candidate):
         raise CdbError("manifest_integrity", f"{label} must be exactly {length} hexadecimal characters.")
     return candidate
+
+
+def _hash_staged_file(path: Path, limits: ReadLimits) -> tuple[int, str]:
+    """Hash the actual staged bytes that will be promoted, without following links."""
+    _reject_link_components(path)
+    digest = hashlib.sha256()
+    total = 0
+    try:
+        path_stat = path.lstat()
+        if _is_reparse_or_symlink(path) or not stat.S_ISREG(path_stat.st_mode):
+            raise CdbError("output_integrity", "Staged output must be a regular non-symlink file.")
+        open_flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        fd = os.open(os.fspath(path), open_flags)
+        with os.fdopen(fd, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            if not stat.S_ISREG(before.st_mode) or not os.path.samestat(path_stat, before):
+                raise CdbError("output_integrity", "Staged output identity changed between path inspection and open.")
+            if before.st_size <= 0 or before.st_size > limits.max_output_bytes:
+                raise CdbError("output_integrity", "Staged output size is outside configured limits.")
+            while True:
+                chunk = stream.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > limits.max_output_bytes:
+                    raise CdbError("output_integrity", "Staged output exceeded configured size while hashing.")
+                digest.update(chunk)
+            after = os.fstat(stream.fileno())
+    except CdbError:
+        raise
+    except OSError as exc:
+        raise CdbError("output_integrity", f"Cannot read staged output for integrity verification: {exc}.") from exc
+    if total != before.st_size or after.st_size != before.st_size or not os.path.samestat(before, after):
+        raise CdbError("output_integrity", "Staged output changed while its hash was being read.")
+    if (before.st_mtime_ns, before.st_ctime_ns) != (after.st_mtime_ns, after.st_ctime_ns):
+        raise CdbError("output_integrity", "Staged output metadata changed while its hash was being read.")
+    return total, digest.hexdigest()
 
 
 def _atomic_temp_file(target: Path, data: bytes) -> Path:
@@ -741,14 +797,17 @@ def inspect_cdb_v3(
         if mismatches:
             report["stages"]["manifest_integrity"] = {"status": "failed", "checks": manifest_checks}
             raise CdbError("manifest_integrity", "Input identity mismatch: " + ", ".join(mismatches) + ".")
+        identity_complete = all(x is not None for x in (expected_size, expected_md5, expected_sha256))
+        identity_any = any(x is not None for x in (expected_size, expected_md5, expected_sha256))
         report["stages"]["manifest_integrity"] = {
-            "status": "passed" if any(x is not None for x in (expected_size, expected_md5, expected_sha256)) else "skipped",
+            "status": "passed" if identity_complete else ("partial" if identity_any else "skipped"),
+            "identity_complete": identity_complete,
             "checks": manifest_checks,
             "pool_token_note": "Pool token is provenance only and is never treated as a content hash.",
         }
 
-        if 3 * len(raw) > limits.max_workspace_bytes:
-            raise CdbError("input_read", "Estimated raw/CDB working buffers exceed configured workspace limit.")
+        if 4 * len(raw) > limits.max_workspace_bytes:
+            raise CdbError("input_read", "Estimated peak raw/CDB/AES-GCM buffers exceed configured workspace limit.")
         header = parse_v3_header(raw)
         report["stages"]["cdb_header_dispatch"] = {"status": "passed", "magic": f"0x{header.magic:08x}", "raw_header_bytes": RAW_HEADER_SIZE}
         report["stages"]["v3_preprocessing"] = {
@@ -838,35 +897,44 @@ def inspect_cdb_v3(
             stream.write(decoded)
             stream.flush()
             os.fsync(stream.fileno())
-        output_sha256 = hashlib.sha256(decoded).hexdigest()
-        report["output"] = {"size_bytes": len(decoded), "sha256": output_sha256, "promoted": False}
+        # Validate the staged database first, then hash the exact staged file
+        # bytes (not merely the in-memory plaintext) that will be promoted.
+        sqlite_summary = validate_obfuscated_sqlite(staged_output, limits)
+        report["sqlite"] = sqlite_summary
+        report["stages"]["sqlite_validation"] = {"status": "passed", "quick_check": "ok"}
+        report["stages"]["sqlite_schema_inventory"] = {"status": "passed", "table_count": sqlite_summary["table_count"]}
+
+        staged_size, output_sha256 = _hash_staged_file(staged_output, limits)
+        if staged_size != len(decoded):
+            raise CdbError("output_integrity", "Staged output size differs from authenticated decoded payload size.")
+        report["output"] = {"size_bytes": staged_size, "sha256": output_sha256, "promoted": False}
         if expected_output_sha256 is not None and output_sha256 != expected_output_sha256:
             report["stages"]["output_integrity"] = {"status": "failed", "expected_sha256": expected_output_sha256, "actual_sha256": output_sha256}
-            raise CdbError("output_integrity", "Decoded SQLite SHA-256 does not match expected output hash.")
+            raise CdbError("output_integrity", "Staged SQLite SHA-256 does not match expected output hash.")
         report["stages"]["output_integrity"] = {
             "status": "passed" if expected_output_sha256 is not None else "skipped",
             "expected_sha256": expected_output_sha256,
             "actual_sha256": output_sha256,
         }
 
-        sqlite_summary = validate_obfuscated_sqlite(staged_output, limits)
-        report["sqlite"] = sqlite_summary
-        report["stages"]["sqlite_validation"] = {"status": "passed", "quick_check": "ok"}
-        report["stages"]["sqlite_schema_inventory"] = {"status": "passed", "table_count": sqlite_summary["table_count"]}
-
-        # All content/authentication/SQLite gates have passed. Only now promote.
+        # All content/authentication/SQLite/byte-integrity gates have passed. Only now promote.
         _atomic_promote(staged_output, destination, overwrite=overwrite)
         staged_output = None
         report["output"]["promoted"] = True
         report["output"]["path"] = str(destination)
         report["stages"]["atomic_output_write"] = {"status": "passed"}
+        partial_reasons: list[str] = []
         if skip_signature:
+            partial_reasons.append("publisher RSA verification was explicitly skipped")
+        if not identity_complete:
+            partial_reasons.append("complete source identity (expected size, manifest MD5, and input SHA-256) was not supplied")
+        if partial_reasons:
             report["outcome"] = "partial"
-            report["message"] = "Payload was extracted and SQLite-validated, but publisher RSA verification was explicitly skipped."
+            report["message"] = "Payload was extracted and SQLite-validated, but " + " and ".join(partial_reasons) + "."
             report["exit_code"] = 2
         else:
             report["outcome"] = "complete"
-            report["message"] = "V3 publisher signature, AES-GCM, payload, SQLite, and supplied identity checks passed."
+            report["message"] = "V3 publisher signature, AES-GCM, payload, SQLite, and complete supplied source-identity checks passed."
             report["exit_code"] = 0
 
     except CdbError as exc:

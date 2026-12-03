@@ -52,10 +52,10 @@ python coneshell_v3.py \
   --report win_0003.report.json
 ```
 
-This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. The local synthetic test suite currently passes 35 tests in this Linux/Python 3.13 environment; Windows execution and same-input real-file replay remain outstanding. Do not treat this synthetic result as source/security sign-off or Phase C approval.
+This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. GitHub Actions exact-head validation passed on Ubuntu and Windows in run [47189290059](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059): Ubuntu reported 35 passed; Windows reported 34 passed and 1 platform-specific FIFO test skipped. On both platforms the seven SHA-256 manifest entries and source compilation passed. The tests remain synthetic; no retail CDB/tally replay or independent certificate golden vector is included. Do not treat this as source/security sign-off or Phase C approval.
 
 ## License/provenance
 
 The reader is an independent Python implementation based on source behavior documented in MIT-licensed LukeFZ/LibConeshell, pinned commit `d73320b1183b6e6b7c5535734f0498bbcc7dc0e1`. Retain the upstream MIT notice. No PCRCalculator/MZQ source is copied. No game binaries or proprietary Cygames components are included. See `LICENSE`.
 
-This is a Phase B research artifact only. It is not approved for integration into Kyouka Beta. The exact Windows CDB/tally replay, a separate independent security review of this revised package, full Windows tests, SQL-export reconciliation, and explicit GPT-6 Phase C authorization are still required. See `PHASE_B_STATUS.md`.
+This is a Phase B research artifact only. It is not approved for integration into Kyouka Beta. The exact Windows CDB/tally replay, an independent certificate golden vector, a separate independent review of the exact revised head, full SQLite/SQL-export reconciliation, and explicit GPT-6 Phase C authorization are still required. See `PHASE_B_STATUS.md`.

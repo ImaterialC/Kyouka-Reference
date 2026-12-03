@@ -1,13 +1,13 @@
 # Core Execution Rules — v1.7
 
-These rules apply to every implementation session. Phase 0 is a mandatory pre-implementation gate.
+These rules apply to every implementation session. Phase 0 is a mandatory pre-implementation gate.\n\n## Core mission — mandatory reading\n\nRead `00_CORE_MISSION_CDN_MINING.md` before every phase. Kyouka's primary purpose is to discover, download, verify and extract original game resources from the CDN for translator asset-swap work. MasterDB is supporting evidence (IDs, relationships and search clues), never a substitute for obtaining the original resource. Do not redirect failed CDN discovery into DB export. A missing filename match is not proof of absence; investigate relevant manifests, pools, naming/path patterns and download behavior.\n\nThe G3 ban on remote content search inside undownloaded bundles means no pretending to inspect remote bundle contents; it does **not** prohibit CDN discovery, candidate downloads or local inspection after download.
 
 ## G0–G8
 
 - **G0 — Evidence gate:** Phase 0 is read-only. No code, cleanup, DB replacement or tag mutation before its report is accepted by the owner.
 - **G1 — Phase gate:** execute only the current approved phase. Do not advance until its G8 report is PASS.
 - **G2 — Stop/report:** unexpected safety, evidence, schema or test failure stops the session. After three identical failures, stop debugging and report exact evidence; no speculative patch loop.
-- **G3 — CUT:** no translation/CAT, translation columns, MasterDB patch/reinjection, bundle repack UI, BepInEx rename/redirect, remote content search in undownloaded bundles, deep Unity-object delta, OCR or query DSL. Spine work is forbidden until optional Phase 7.
+- **G3 — CUT:** no translation/CAT, translation columns, MasterDB patch/reinjection, bundle repack UI, BepInEx rename/redirect, server-side content inspection of undownloaded bundles (CDN discovery/download/local inspection remain required), deep Unity-object delta, OCR or query DSL. Spine work is forbidden until optional Phase 7.
 - **G4 — English:** UI, CLI, messages, logs, comments/docstrings and documentation prose are English. Japanese is allowed as game data, glossary/search content and test data.
 - **G5 — data protection:** preserve the existing remote legacy-v1-archive tag. Verify the local backup ZIP and git status before cleanup. Never delete user MasterDB or ignored/untracked data. Inspect actual WAL state before any DB operation.
 - **G6 — tests:** synthetic fixtures only in Git. Real-asset golden tests stay local/ignored; skipped tests are reported explicitly.
@@ -35,7 +35,7 @@ These rules apply to every implementation session. Phase 0 is a mandatory pre-im
 
 ## Context/token discipline
 
-- Each implementation session loads this file, its matching annex, its prompt and the previous G8 summary.
+- Each implementation session reads `00_CORE_MISSION_CDN_MINING.md`, then loads this file, its matching annex, its prompt and the previous G8 summary.
 - Phase 5A onward also reads docs/build/INTERFACE_LEDGER.md (maximum 120 lines).
 - Follow exact allowed-file lists. Do not load whole legacy repositories or raw manifests into normal implementation sessions.
 - Run Ruff if installed and pytest non-slow suite during iteration; slow tests run at phase gates.

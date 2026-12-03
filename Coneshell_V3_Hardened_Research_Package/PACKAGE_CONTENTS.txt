@@ -1,0 +1,14 @@
+Coneshell V3 Hardened Phase B Research Package
+
+Files:
+- coneshell_v3.py: read-only V3 parser, RSA verifier, GCM decryptor, bounded LZ4, SQLite validator, safe output and CLI
+- test_coneshell_v3.py: synthetic fixtures and security/CLI regression tests (31 total)
+- README.md: usage, source invariants, hardening contract, and limitations
+- PHASE_B_STATUS.md: evidence state and Phase B gates
+- requirements.txt / requirements-dev.txt: pinned dependencies
+- LICENSE: attribution and scope
+- SHA256SUMS.txt: per-file checksums
+- TEST_RESULTS.txt: current test result
+
+No retail CDB, decrypted database, tally, VFS certificate, private key, game asset, or proprietary DLL is included.
+The synthetic test fixture constructor exists only in test_coneshell_v3.py; the production reader has no writer or repacker.

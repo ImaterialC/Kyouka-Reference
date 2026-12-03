@@ -403,7 +403,8 @@ def test_unicode_and_uri_metacharacter_output_path(tmp_path, crypto_material):
     database = make_sqlite_bytes(tmp_path)
     source = tmp_path / "input.cdb"
     cert = tmp_path / "cert.bin"
-    output = tmp_path / "Unicode 空白 #? output.sqlite"
+    output_name = "Unicode 空白 # output.sqlite" if os.name == "nt" else "Unicode 空白 #? output.sqlite"
+    output = tmp_path / output_name
     source.write_bytes(make_v3_cdb(database, private_key))
     cert.write_bytes(certificate)
     cdb_bytes = source.read_bytes()

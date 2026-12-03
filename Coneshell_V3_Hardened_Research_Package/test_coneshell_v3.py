@@ -415,7 +415,7 @@ def test_unicode_and_uri_metacharacter_output_path(tmp_path, crypto_material):
         expected_md5=hashlib.md5(cdb_bytes).hexdigest(),
         expected_sha256=hashlib.sha256(cdb_bytes).hexdigest(),
     )
-    assert report["outcome"] == "complete"
+    assert report["outcome"] == "complete", report
     assert output.read_bytes() == database
 
 

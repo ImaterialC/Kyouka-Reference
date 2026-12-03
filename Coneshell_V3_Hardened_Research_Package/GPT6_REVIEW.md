@@ -76,3 +76,16 @@ The candidate branch adds tests for staged-file hash readback, pre-read workspac
 - No CDB writer, signer, rebuild/edit path, client acceptance test, or Apply/Replace capability exists.
 
 **Final review decision:** accept the direction and the four candidate corrections for further review; keep Phase B open. Do not add this reader or dependencies to \`Kyouka-Asset-Explorer-Beta\`, and do not authorize Phase C until the remaining blockers above are satisfied.
+
+
+---
+
+## Addendum — cross-platform candidate CI (2026-12-04)
+
+The exact candidate source/test commit \`18271219c330d712d3b784b866877022b86a96e9\` passed GitHub Actions run [47189290059](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059):
+
+- Ubuntu latest: all 7 SHA-256 entries passed, \`compileall\` passed, **35 tests passed**.
+- Windows latest: all 7 SHA-256 entries passed, \`compileall\` passed, **34 tests passed and 1 skipped**. The skipped test is FIFO creation because \`os.mkfifo\` is unavailable on Windows.
+- The Windows path-test failure during earlier runs was a fixture issue: a literal \`?\` is not a valid Windows filename (WinError 123). The fixture now tests Unicode + \`#\` on Windows and additionally tests \`?\` on POSIX. No production reader change was needed for that issue.
+
+This closes the synthetic Windows/Ubuntu test requirement for this candidate revision. It does not close real-file acceptance, independent certificate-transform golden-vector proof, SQL export reconciliation, or the separate second-review gate. Qwen's retail Windows CDB result remains researcher-reported until actual CDB/tally bytes are independently replayed.

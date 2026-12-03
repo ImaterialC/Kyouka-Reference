@@ -7,7 +7,7 @@
 
 v1.7 supersedes v1.6 as the active planning package. v1.6 remains unchanged as historical reference. Do not mix prompts or annexes between releases. Phase contracts that did not need R5 changes are carried forward from v1.6 without functional changes; their headers are refreshed to v1.7 so the package version remains unambiguous.
 
-## 1. Why v1.7 exists
+## Mandatory product invariant\n\nBefore any phase, every AI must read [`00_CORE_MISSION_CDN_MINING.md`](00_CORE_MISSION_CDN_MINING.md). Kyouka's goal is original-source CDN mining for translator asset-swap work. MasterDB may guide discovery but never replaces CDN discovery, download, verification or extraction. This invariant applies to every prompt and phase.\n\n## 1. Why v1.7 exists
 
 R5 exposed a missing prior-art source: ImaterialC/PriconneAssetExtractor/NewDataMiner. It also identified a critical two-hash manifest verification question and a conflict between legacy Kyouka and PAE story path templates.
 
@@ -76,14 +76,14 @@ Never advance while the previous G8 is BLOCKED or required tests remain unrun. P
 
 Python 3.12 remains the exact pinned runtime for reproducibility; do not broaden the supported interpreter matrix just to claim compatibility. Use setuptools src layout, PySide6, UnityPy 1.25.x, SQLite StateStore, a single writer queue, tracked readers and ProcessPool isolation for Unity work.
 
-Each implementation session loads only Core Rules, its own annex, its own prompt and the previous G8 summary. Phase 5A onward also reads docs/build/INTERFACE_LEDGER.md (maximum 120 lines). Do not load full legacy scripts or unrelated phase documents unless the annex explicitly permits a read-only source check.
+Each implementation session reads `00_CORE_MISSION_CDN_MINING.md`, then loads Core Rules, its own annex, its own prompt and the previous G8 summary. Phase 5A onward also reads docs/build/INTERFACE_LEDGER.md (maximum 120 lines). Do not load full legacy scripts or unrelated phase documents unless the annex explicitly permits a read-only source check.
 
 ## 7. Package contents
 
 - 00_README.md — release gate and execution order
 - 01_MASTER_PLAN.md — product definition and boundaries
 - 02_PHASE0_EVIDENCE.md — prior-art findings and evidence still requiring live proof
-- 03_CORE_RULES.md — global safety and architecture
+- 00_CORE_MISSION_CDN_MINING.md — mandatory product mission and CDN-first invariant\n- 03_CORE_RULES.md — global safety and architecture
 - 04_TRACEABILITY.md — requirement-to-phase map
 - 05_R4_RECONCILIATION.md — preserved R4 decisions
 - 06_R5_RECONCILIATION.md — adopted, modified and rejected R5 findings

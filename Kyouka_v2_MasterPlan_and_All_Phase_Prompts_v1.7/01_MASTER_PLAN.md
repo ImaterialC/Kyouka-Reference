@@ -4,7 +4,7 @@
 
 Kyouka v2 is a Windows desktop datamine, asset discovery, delta tracking and context explorer for Princess Connect! Re:Dive JP. It replaces overlapping legacy Kyouka v1 workflows and removes manual code editing from datamine operations.
 
-Priority: story/subtitle/text first; textures and UI assets second; movies/audio strictly opt-in.
+Priority: story/subtitle/text first; textures and UI assets second; movies/audio strictly opt-in. These are discovery priorities, not permission to replace original-source CDN mining with database exports.\n\n## Non-negotiable mission\n\nKyouka must discover, download, verify and extract original game resources from the CDN for translator asset-swap work. MasterDB supplies search clues and context only; it is not a substitute for the source resource. A missing filename match is an unresolved discovery problem, not proof that the resource is absent. Follow `00_CORE_MISSION_CDN_MINING.md` in every phase.
 
 ## Product boundary
 
@@ -72,7 +72,7 @@ The candidate URL hash is the value used by PAE and NewDataMiner to build CDN po
 
 Catalog and DB → CDN are P0. DB → CDN uses exact, evidence-backed rules and active-manifest verification. Heuristic substring results may be shown as POSSIBLE, but are never promoted to VERIFIED and never queueable.
 
-Build Local Story/Subtitle Text Index is a separately triggered P1 preset. Phase 0 measures total item count and bytes for the verified story and subtitle-bearing subset. The owner approves or parks it based on that measurement. It does not turn Kyouka into a global remote content search tool.
+Build Local Story/Subtitle Text Index is a separately triggered P1 preset. Phase 0 measures total item count and bytes for the verified story and subtitle-bearing subset. The owner approves or parks it based on that measurement. It does not turn Kyouka into a global server-side content search tool; CDN discovery and local inspection of downloaded resources remain core requirements.
 
 ## Pipeline and Convert toggle
 
@@ -99,4 +99,4 @@ AppServices is the single composition root for CLI and GUI. UI layers never acce
 
 ## Explicit non-goals
 
-No translation/CAT, MasterDB patching/reinjection, bundle repacking in Kyouka, BepInEx redirect/rename, remote content search inside undownloaded bundles, deep Unity-object delta, OCR or query DSL. The experimental CYSP-to-Spine work is isolated in optional Phase 7 and is not a core v2.0.0 release gate.
+No translation/CAT, MasterDB patching/reinjection, bundle repacking in Kyouka, BepInEx redirect/rename, server-side content inspection inside undownloaded bundles (CDN discovery, download and local inspection remain required), deep Unity-object delta, OCR or query DSL. The experimental CYSP-to-Spine work is isolated in optional Phase 7 and is not a core v2.0.0 release gate.

@@ -15,8 +15,9 @@ This package is a read-only Coneshell V3 VFS extraction prototype. It keeps V3 h
 
 ## Fail-closed / safety behavior
 
-- Expected size, manifest MD5, input SHA-256, and output SHA-256 mismatches are hard failures.
+- Expected size, manifest MD5, input SHA-256, and output SHA-256 mismatches are hard failures. Output SHA-256 is computed from the staged file bytes after SQLite validation, not just from the in-memory plaintext.
 - RSA verification is mandatory by default. Missing or invalid certificate/signature fails. Explicit `--skip-signature` returns `partial` (exit 2), never `complete`.
+- A `complete` result requires all three source-identity inputs (`--expected-size`, `--expected-md5`, and `--expected-sha256`) to be supplied and match. If source identity is absent or incomplete, a valid extraction may still be promoted for research but is marked `partial` (exit 2), never `complete`.
 - AES-GCM status is recorded independently from RSA; invalid RSA can still be reported alongside successful GCM authentication, but output is never promoted.
 - Input and output sizes, output workspace, LZ4 expansion ratio, literals, and match appends are bounded.
 - Only a valid SQLite 3 file with `PRAGMA quick_check` exactly `ok` is accepted.
@@ -51,7 +52,7 @@ python coneshell_v3.py \
   --report win_0003.report.json
 ```
 
-This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. The local synthetic test suite currently passes 31 tests in this Linux/Python 3.13 environment; Windows execution and same-input real-file replay remain outstanding. Do not treat this synthetic result as source/security sign-off or Phase C approval.
+This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. The local synthetic test suite currently passes 35 tests in this Linux/Python 3.13 environment; Windows execution and same-input real-file replay remain outstanding. Do not treat this synthetic result as source/security sign-off or Phase C approval.
 
 ## License/provenance
 

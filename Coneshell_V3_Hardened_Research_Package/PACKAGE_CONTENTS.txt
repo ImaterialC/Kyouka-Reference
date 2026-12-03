@@ -13,3 +13,4 @@ Files:
 
 No retail CDB, decrypted database, tally, VFS certificate, private key, game asset, or proprietary DLL is included.
 The synthetic test fixture constructor exists only in test_coneshell_v3.py; the production reader has no writer or repacker.
+All package text files are committed/checksummed with UTF-8 and LF line endings for identical Windows/Linux SHA-256 verification.

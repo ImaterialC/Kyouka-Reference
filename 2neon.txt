@@ -1,0 +1,248 @@
+## Verified Live Baseline (Phase A — Read-Only Inspection)
+
+* **Repository:** `ImaterialC/Kyouka-Asset-Explorer-Beta`
+* **Live `main` HEAD:** `20359c6f6011480fbd0b380a764c10cd72c5f7b5` (PR #78 merged, application version `1.0.45`, 0 open PRs)
+* **Inspected sources:** `AGENTS.md`, `AI_INDEX.md`, `IMPLEMENTATION_STATUS.md`, `ROADMAP.md` (Priority 0), `RESEARCH_NOTES.md` (Sections 6–7, 12), `docs/research/CDB_10071800_RESEARCH_SYNTHESIS.md`, `src/parser_lab.py`, `src/cli.py`, `tests/test_parser_lab.py`, `src/path_safety.py`, `src/db_updater.py`, `requirements.txt`, and `.github/workflows/quality.yml`.
+* **Phase A compliance:** Zero files modified, zero branches created. Ready for GPT-6 review and Phase B gating.
+
+---
+
+## 1. Module & API Boundary (`src/coneshell_v3.py`)
+
+Create one dedicated, read-only module **`src/coneshell_v3.py`** with zero UnityPy imports, zero GUI/Tkinter imports, zero writer/repacker/signing routines, and zero proprietary DLL dependencies.
+
+### Why a Separate Module (and Separate SQLite Validator)
+
+* `src/db_updater.py::DatabaseUpdater.validate_database_file()` asserts **deobfuscated** schema tables (`unit_data`, `unit_enemy_data`, and `validate_metadata_connection`). Decrypted `0003.cdb` yields **obfuscated `v1_<hash>` tables plus `sqlite_stat1**`, so `DatabaseUpdater` cannot validate it directly.
+* `src/parser_lab.py` should orchestrate dispatch and reporting, not own cryptographic or VFS parsing logic.
+
+### Proposed Public API (`src/coneshell_v3.py`)
+
+| Symbol | Role |
+| --- | --- |
+| `CONESHELL_V3_VFS_MAGIC = b"\xda\x7a\x00\x03"` | Explicit V3 VFS magic constant (`0x03007ADA` LE); only magic dispatched to the V3 pipeline. |
+| `CdbProvenance` (frozen dataclass) | `platform`, `truth_version`, `manifest_path`, `expected_size`, `expected_md5`, `pool_token`, `actual_size`, `actual_md5`, `actual_sha256`. |
+| `CdbReadOptions` (frozen dataclass) | `verify_signature: bool = True`, `certificate_bytes: bytes | None = None`, `tally_bytes: bytes | None = None`, `max_input_bytes: int = 128 * 1024 * 1024`, `max_output_bytes: int = 512 * 1024 * 1024`, `max_compression_ratio: float = 32.0`, `max_tables_sampled: int = 50`, `run_sqlite_quick_check: bool = True`. |
+| `CdbHeaderInfo` (frozen dataclass) | `magic_hex`, `vfs_version`, `flags`, `compressed`, `declared_uncompressed_size`, `has_embedded_signature`, `payload_offset`, `ciphertext_size` (exact field offsets locked after Phase B script approval). |
+| `CdbSqliteSummary` (frozen dataclass) | `header_valid`, `quick_check_ok`, `quick_check_result`, `page_size`, `page_count`, `table_count`, `obfuscated_v1_table_count`, `has_sqlite_stat1`, `sample_tables`. |
+| `CdbReadResult` (dataclass) | `provenance`, `header`, `signature_status`, `aes_gcm_status`, `output_path`, `output_size`, `output_sha256`, `sqlite_summary`, `dependency_versions`, `stages`, `outcome`, `first_failed_stage`, `first_blocked_stage`. |
+| `inspect_cdb_v3(sample_path, *, options, provenance_ref=None, output_sqlite_path=None, allow_overwrite=False) -> CdbReadResult` | High-level read-only orchestrator running all required stages, bounded validation, and optional atomic SQLite output. |
+| Stage primitives (`parse_v3_header`, `preprocess_v3_container`, `derive_v3_public_key`, `verify_v3_rsa_signature`, `decrypt_v3_aes_gcm`, `decompress_v3_lz4_bounded`, `validate_obfuscated_sqlite`) | Pure, directly unit-testable functions for granular failure-mode tests without coupling to CLI or filesystem state. |
+
+**Key/certificate boundary:** No game-derived tally material, certificates, or CDB bytes will be committed to the repository. Runtime callers supply certificate/tally material externally via file path or bytes; missing material fails closed at `certificate_key_derivation` or `v3_preprocessing`.
+
+---
+
+## 2. Integration with Parser Validation Lab (`src/parser_lab.py`)
+
+Keep Unity AssetBundles and CDB strictly separated in dispatch, runtime dependencies, JSON structure, and terminal formatting:
+
+1. **Format Dispatch (`format_dispatch`):**
+* `.unity3d` / `.asset` → `format_candidate = "unity"` → `_inspect_unity_bundle(...)` (unchanged; never imports `coneshell_v3`).
+* `.cdb` → `format_candidate = "cdb"` → routes to `_inspect_cdb_sample(...)` (never calls `_get_unitypy()`).
+* Peek first 4 bytes:
+* `< 4` bytes → `cdb_header_dispatch` = `failed` (truncated header).
+* `DA 7A 00 03` (`0x03007ADA`) → `passed`, runs the Coneshell V3 pipeline in `src/coneshell_v3.py`.
+* Non-V3 magic (e.g., `76 4E 6F B8` observed on `0004.cdb`, or `DA 7A 00 02` V2) → `cdb_header_dispatch` = `unsupported` by default in generic `--validate-sample` (recording `observed_magic_hex` in `metrics`, explicitly stating that only Coneshell V3 `0003.cdb` is implemented and `0004.cdb` remains opaque). Direct `coneshell_v3.inspect_cdb_v3()` or strict `--format cdb-v3` treats non-V3 magic as `failed`.
+
+
+
+
+* `.sig` → `format_candidate = "signature_companion"` → remains `unsupported` (records identity hashes only; zero interpretation or regeneration).
+
+
+2. **Backward-Compatible `ParserLabReport` Extension:**
+* Retain all existing top-level fields on `ParserLabReport` so existing Unity tests and JSON consumers do not break.
+* Add two optional fields:
+* `provenance: dict[str, Any] = field(default_factory=dict)` (`platform`, `truth_version`, `manifest_path`, `pool_token`)
+* `cdb: dict[str, Any] | None = None` (populated only when `format_candidate == "cdb"`, holding `header`, `signature_status`, `aes_gcm_status`, `output_path`, `output_size`, `output_sha256`, `sqlite_summary`, `dependency_versions`).
+
+
+* Branch `format_parser_lab_summary()` on `report.format_candidate` so CDB reports never print misleading Unity lines (`SerializedFiles / Unity objects`, `Japanese text fields`).
+
+
+3. **Existing `tests/test_parser_lab.py` Impact:**
+* Current tests pass non-V3 synthetic bytes (`b"synthetic CDB bytes"`) named `*.cdb` and expect `outcome == "unsupported"` (exit code `3`). Routing non-V3 magic to `unsupported` preserves those tests cleanly while enabling full V3 validation for `DA 7A 00 03` inputs.
+
+
+
+---
+
+## 3. Stage Model & Distinct Security Statuses
+
+Reuse `StageStatus = Literal["passed", "partial", "failed", "skipped", "unsupported"]` and expose **separate status fields** for RSA signature verification and AES-GCM authentication:
+
+* `CdbSignatureStatus = Literal["verified", "invalid", "skipped_by_config", "missing_certificate", "not_reached"]`
+* `CdbAuthStatus = Literal["authenticated", "failed", "not_reached"]`
+
+| # | Stage Name | Possible Statuses | Behavior & Gate Rules |
+| --- | --- | --- | --- |
+| 1 | `input_read` | `passed`, `failed` | Read-only streaming pass; checks file existence, `max_input_bytes`, computes `byte_size`, `actual_md5`, `actual_sha256`. |
+| 2 | `manifest_integrity` | `passed`, `failed`, `skipped` | Checks `expected_size` and 32-hex `expected_md5`; records separate `platform`, `truth_version`, `manifest_path`, and 16-hex `pool_token`. Stops before parsing on mismatch. |
+| 3 | `cdb_header_dispatch` | `passed`, `failed`, `unsupported` | Checks minimum header length and 4-byte magic (`DA 7A 00 03`); validates parsed offsets/sizes against input length. |
+| 4 | `v3_preprocessing` | `passed`, `failed` | Runs V3 preprocessing on an in-memory copy; validates structural bounds and required tally/key inputs. |
+| 5 | `certificate_key_derivation` | `passed`, `failed`, `skipped` | Derives RSA-2048 public key from supplied certificate. `skipped` only if `verify_signature=False`; `failed` if enabled and cert is missing/malformed. |
+| 6 | `rsa_signature_verify` | `passed`, `failed`, `skipped` | Verifies embedded 256-byte RSA-2048 PKCS#1 v1.5 / SHA-1 signature. `passed` → `signature_status="verified"`; `failed` → `"invalid"` (halts decryption); `skipped` → `"skipped_by_config"`. |
+| 7 | `aes_gcm_decrypt` | `passed`, `failed` | Authenticates GCM tag and decrypts ciphertext. `passed` → `aes_gcm_status="authenticated"`; any ciphertext/AAD/tag tamper → `failed` (`"failed"`). |
+| 8 | `lz4_decompress` | `passed`, `failed`, `skipped` | Bounded `lz4.block.decompress` checking `declared_uncompressed_size`, `max_output_bytes`, and `max_compression_ratio`. `skipped` only if header marks payload uncompressed. |
+| 9 | `sqlite_validation` | `passed`, `failed` | Writes staged temp SQLite, verifies 16-byte `SQLite format 3\x00` magic, opens `file:...?mode=ro&immutable=1`, checks `PRAGMA page_size`, `PRAGMA page_count`, and `PRAGMA quick_check == "ok"`. |
+| 10 | `sqlite_schema_inventory` | `passed`, `partial`, `failed` | Read-only `sqlite_master` query: total table count, `v1_<hash>` count, `sqlite_stat1` presence, bounded sample table names (`max_tables_sampled`). |
+| 11 | `atomic_output_write` | `passed`, `failed`, `skipped` | Promotes validated temp SQLite to `--output-sqlite` atomically and records `output_sha256` & `output_size`. `skipped` in inspect-only mode (temp file removed after recording `output_sha256`). |
+
+### Outcome Finalization Rule (Anti-False-Verification Guard)
+
+* **`failed`**: any stage is `failed`.
+* **`unsupported`**: no `failed`, at least one `unsupported`.
+* **`partial`**: no `failed`/`unsupported`, and either any stage is `partial` **OR** `rsa_signature_verify` is `skipped` (`signature_status == "skipped_by_config"`). A skipped RSA check sets `first_blocked_stage = "rsa_signature_verify"` and **never** produces `outcome = "complete"` or `signature_status = "verified"`.
+* **`complete`**: all executed stages `passed` and `signature_status == "verified"` and `aes_gcm_status == "authenticated"`.
+
+---
+
+## 4. Platform-Specific Manifests, MD5, Pool Tokens & SHA-256 Provenance
+
+Because `10071800` `a/masterdata_master_0003.cdb` has distinct byte lengths, field-2 MD5s, and field-3 pool tokens across `ios` (`30,409,188` B), `android` (`30,314,331` B), and `windows` (`30,506,739` B):
+
+* **Strict field separation:**
+* `expected_md5` (manifest field 2): validated strictly as 32 lowercase hex chars (`^[0-9a-f]{32}$`); compared against computed `actual_md5`.
+* `pool_token` (manifest field 3): validated strictly as 16 lowercase hex chars (`^[0-9a-f]{16}$`); stored purely as manifest provenance, never accepted in `--expected-md5` and never compared against MD5.
+* `platform`: explicit enum `{"windows", "ios", "android", "unknown"}`, defaulting to `"unknown"` when omitted (never guessed from the host OS running Kyouka).
+* `truth_version` and `manifest_path`: recorded verbatim alongside `platform`.
+
+
+* **Dual independent SHA-256 provenance:**
+* `input_sha256` computed during the single streaming read of the raw `.cdb`.
+* `output_sha256` computed over the exact decrypted SQLite bytes written to the staged file (recorded in both inspect-only and `--output-sqlite` modes).
+
+
+* No TruthVersion `10071800` hashes are hardcoded into production code, and equal byte size against `redive_jp.db` is never reported as proven equality.
+
+---
+
+## 5. Input Immutability & Atomic Output Safety
+
+* **Zero input mutation:** Input is opened exclusively with `"rb"`. All SQLite inspection opens the temporary staged copy via `file:<uri>?mode=ro&immutable=1` so zero `-wal`/`-shm` sidecars are created anywhere.
+* **Collision & path validation:**
+* Validate output leaf filename with `src/path_safety.py::validate_output_path_component()` (rejects Windows reserved device names, trailing space/dot, ADS `:`, invalid Win32 punctuation/controls).
+* Reject destinations that are directories or symlinks (`dest.is_symlink()`).
+* Check resolved equality AND `os.path.samefile()` (where targets exist) to forbid:
+* `output_sqlite_path == input_path`
+* `report_json_path == input_path`
+* `output_sqlite_path == report_json_path`
+
+
+
+
+* **Explicit overwrite protection:**
+* Default `allow_overwrite=False`: reject pre-existing `output_sqlite_path` **before** decryption and **again** at promotion time.
+* Stage temp file in `destination.parent` via `tempfile.mkstemp(prefix=f".{destination.name}.", suffix=".tmp", dir=destination.parent)` (same filesystem, cross-process collision-safe).
+* Validate SQLite and **close the `sqlite3.Connection**` before promotion (prevents Windows `PermissionError` locks).
+* Promotion: when `allow_overwrite=False`, use `os.link(temp_path, destination)` followed by unlinking `temp_path` (race-safe no-clobber on both Windows NTFS and POSIX, with `os.path.lexists` guard fallback only if hardlinks fail with `OSError`/`EXDEV`); when `allow_overwrite=True`, use `os.replace(temp_path, destination)`.
+* Cleanup temp file unconditionally in `finally:` (and use `tempfile.TemporaryDirectory()` for inspect-only runs).
+
+
+
+---
+
+## 6. Bounding Decompression, Memory & Malformed Inputs
+
+| Guard | Mechanism & Default Limit |
+| --- | --- |
+| **Input size ceiling** | Check `stat().st_size` before reading; reject `0` bytes or `> max_input_bytes` (default `128 MiB`, hard cap `256 MiB`; Windows `0003.cdb` is ~30.5 MiB). |
+| **Header & offset bounds** | Validate every parsed offset/length is non-negative and `<= len(raw_bytes)` before slicing. |
+| **LZ4 bomb & truncation bounds** | Require `0 < declared_uncompressed_size <= max_output_bytes` (default `512 MiB`, hard cap `1 GiB`; Windows `0003` SQLite is ~112.1 MiB) and `declared_uncompressed_size <= max(64 MiB, len(ciphertext) * max_compression_ratio)` (default `32.0`, real ratio ~3.68x). Pass `uncompressed_size=declared_uncompressed_size` to `lz4.block.decompress()` and assert exact output byte length. |
+| **Peak memory discipline** | Release intermediate byte buffers (`raw_bytes`, `preprocessed`, `decrypted_compressed`, `decompressed`) as each stage completes; write SQLite stream to temp file and drop the Python `bytes` buffer before running `sqlite3` `PRAGMA quick_check`. |
+| **Bounded diagnostics** | Cap `stage.errors` at 50 entries (500 chars each) and `sample_tables` at `max_tables_sampled` (default 50, hard cap 500). Never include key/cert/tally bytes or raw SQLite rows in errors or reports. |
+
+---
+
+## 7. Dependencies & Licensing Analysis
+
+### Already Present
+
+* **Python 3.12 stdlib:** `hashlib`, `sqlite3`, `struct`, `tempfile`, `pathlib`, `os`, `json`, `argparse`, `dataclasses`.
+* **`requirements.txt`:** `requests>=2.31.0`, `UnityPy>=1.10.18`, `Pillow>=10.0.0`. (Note: `UnityPy` often pulls `lz4` transitively, but CDB must not rely on an undeclared transitive package.)
+
+### Required Additions (Phase C)
+
+1. **`cryptography>=42.0.0`** (Apache-2.0 / BSD, prebuilt Windows & Linux wheels for Python 3.12): OpenSSL-backed `AESGCM`, RSA-2048 PKCS#1 v1.5 / SHA-1 signature verification, and key/certificate parsing.
+2. **`lz4>=4.3.2`** (BSD-3-Clause, prebuilt Windows & Linux wheels for Python 3.12): explicit direct dependency for `lz4.block.decompress`, keeping CDB diagnostics independent of `UnityPy`.
+
+### Import, CI & License Discipline
+
+* Lazy-import `cryptography` and `lz4.block` inside `src/coneshell_v3.py` so missing optional packages fail cleanly at the crypto/LZ4 stage rather than breaking GUI/Unity startup.
+* Update `.github/workflows/quality.yml` in Phase C to verify `cryptography` and `lz4.block` imports on both `ubuntu-latest` and `windows-latest`.
+* **License boundary:** Do not copy any code from `cc004/PCRCalculator` (MZQ Noncommercial & Source-Sharing 1.0) and do not bundle `coneshell.dll`. If porting clean-room logic from MIT-licensed `LukeFZ/LibConeshell` (pinned commit `d73320b1183b6e6b7c5535734f0498bbcc7dc0e1`), preserve its full MIT copyright and license notice.
+
+---
+
+## 8. Synthetic Test Fixtures & Coverage Plan (`tests/test_coneshell_v3.py`)
+
+Zero game binaries, real SQLite dumps, or game tally/certificate material will be committed. A **test-only** synthetic builder inside `tests/test_coneshell_v3.py` (never in `src/`) will construct ephemeral V3 containers at test runtime using:
+
+* An ephemeral RSA-2048 keypair + synthetic certificate structure generated via `cryptography`.
+* A tiny synthetic SQLite3 database created via `sqlite3` containing fake `v1_<hex>` tables and `sqlite_stat1`.
+* Real `lz4.block.compress`, `AESGCM.encrypt`, RSA-2048 PKCS#1 v1.5 / SHA-1 signing, and inverse V3 preprocessing.
+
+### Mandatory Synthetic Test Cases (12 Categories)
+
+1. **Valid V3 decoding** (inspect-only and `--output-sqlite` atomic extraction; verifies `outcome="complete"`, `signature_status="verified"`, `aes_gcm_status="authenticated"`, SQLite `quick_check=ok`, table inventory, `output_sha256`, and byte-identical input).
+2. **Invalid magic & truncated headers** (`0` bytes, `3` bytes, truncated header, `76 4E 6F B8` non-V3/`0004` magic, `0x02007ADA` V2 magic).
+3. **Invalid V3 preprocessing inputs** (malformed preprocessing bounds/offsets/missing tally).
+4. **Invalid certificates** (missing certificate with `verify_signature=True`, corrupted cert bytes, mismatched RSA public key).
+5. **AES-GCM ciphertext tampering** (1-bit flip in ciphertext → `aes_gcm_decrypt` fails, `aes_gcm_status="failed"`, no output written).
+6. **Invalid GCM tag** (1-bit flip in 16-byte GCM tag → `aes_gcm_decrypt` fails, no output written).
+7. **Invalid LZ4 block** (corrupted compressed payload, truncated output, and oversized `declared_uncompressed_size` / ratio bomb rejection).
+8. **Invalid RSA signature** (1-bit flip in 256-byte embedded signature → `rsa_signature_verify` fails, `signature_status="invalid"`, decryption not executed).
+9. **Signature verification disabled** (`verify_signature=False` / `--skip-rsa-verify` → `rsa_signature_verify` is `skipped`, `signature_status="skipped_by_config"`, `aes_gcm_status="authenticated"`, overall `outcome="partial"` — explicitly asserted `!= "complete"` and `!= "verified"`).
+10. **Corrupt SQLite output** (valid encrypted/signed container wrapping non-SQLite bytes and corrupt SQLite page bytes → `sqlite_validation` fails, temp file removed, destination untouched).
+11. **Output-path collision & atomic-write failure** (output == input, output == report JSON, pre-existing output rejected without `--overwrite`, accepted with `--overwrite`, Windows reserved filename rejected, mocked promotion failure leaves original file intact and zero `.tmp` residue).
+12. **CLI & manifest provenance** (`--platform`, `--truth-version`, `--manifest-path`, `--pool-token`, `--expected-md5` rejection of 16-hex token, read-only config isolation `RuntimeSettings.load` not called).
+
+All tests and docs will explicitly state that synthetic fixtures validate Kyouka's parser/crypto plumbing and do **not** constitute real-game sample acceptance.
+
+---
+
+## 9. CLI Diagnostics & JSON Report Interface (`src/cli.py`)
+
+Extend the existing `--validate-sample` workflow (preserving full read-only config isolation):
+
+### Proposed CLI Flags (All Require `--validate-sample`)
+
+* **Existing (unchanged):** `--validate-sample PATH`, `--expected-size N`, `--expected-md5 HEX32`, `--report-json PATH`, `--max-objects N`, `--max-text-samples N`.
+* **New CDB & provenance flags:**
+* `--platform {windows,ios,android,unknown}` (default: `unknown`)
+* `--truth-version INT`
+* `--manifest-path PATH_STR`
+* `--pool-token HEX16` (strictly separate from `--expected-md5`)
+* `--cdb-cert PATH` (external certificate file for RSA verification)
+* `--cdb-tally PATH` (external tally/key-material file, if required by Phase B verified V3 derivation)
+* `--output-sqlite PATH` (optional atomic extraction target; omitted = inspect-only)
+* `--overwrite` (requires `--output-sqlite`; explicit opt-in to replace existing output)
+* `--skip-rsa-verify` (explicit opt-in; records `signature_status="skipped_by_config"` and `outcome="partial"`)
+* `--max-output-mb N` (bounded LZ4 output cap; default `512`, hard cap `1024`)
+
+
+
+### Exit Codes & Output Structure
+
+* **Exit codes:** `0` = `complete`, `1` = `failed`, `2` = `partial` or CLI/IO error, `3` = `unsupported`.
+* **CLI summary (CDB mode):** Prints `Sample`, `Platform / TruthVersion / Manifest path`, `Bytes / Expected size`, `Actual MD5 / Expected MD5 / Pool token`, `Input SHA-256`, `CDB Magic / VFS Version`, separate `RSA Publisher Signature` and `AES-GCM Authentication` lines, `SQLite (quick_check / page_size / pages / tables / v1_* / sqlite_stat1)`, `Output SQLite / Output SHA-256`, `Outcome`, `First failed/blocked stage`, and per-stage status rows.
+* **JSON report (`--report-json`):** Atomically written via existing `save_parser_lab_report()` (enhanced with `os.path.samefile()` collision checks against both input and `--output-sqlite`), containing `provenance`, `cdb`, and ordered `stages`.
+
+---
+
+## Phase B Gate & Phase C Integration Map (Awaiting Authorization)
+
+### Phase B Gate Checklist (Must Clear Before Any Code Edits)
+
+1. Exact clean-room Qwen reproduction script and pinned dependency versions received and approved by GPT-6.
+2. Independent red-team review approves the exact V3 binary layout: header offsets, V3 preprocessing transform, key/nonce/AAD derivation, certificate-to-RSA-key derivation, and exact signed byte range.
+3. Independent reproduction matches the exact Windows `10071800` `0003.cdb` input identity (`30,506,739` bytes, MD5 `94cbee8de322e37c14764107de642741`, SHA-256 `6d93bf48b4c8ef28bff14045c92fc056f99f786df27d6ae3d39c80f938b2a473`).
+
+### Planned Phase C File Touchlist (When Authorized)
+
+* **Add:** `src/coneshell_v3.py`, `tests/test_coneshell_v3.py`, `THIRD_PARTY_NOTICES.md` (if porting MIT LibConeshell logic).
+* **Modify:** `src/parser_lab.py`, `src/cli.py`, `tests/test_parser_lab.py`, `requirements.txt`, `.github/workflows/quality.yml`, `src/__init__.py` (next sequential patch recalculated from live `main`), `README.md`, `LEDGER.md`, `docs/ledger/UNITY_PIPELINE.md` (or `MASTER_DB.md`), `IMPLEMENTATION_STATUS.md`, `ACTIVE_AUDIT_HANDOFF.md`.
+* **Untouched:** `src/gui.py`, `src/dataminer.py`, `src/db_updater.py`, `src/downloader.py`, `src/asset_bundle.py`, and all unrelated modules.
+
+Phase A deliverable is complete. Standing by for GPT-6 authorization and Phase B artifacts before starting Phase C.

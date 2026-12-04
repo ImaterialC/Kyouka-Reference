@@ -135,9 +135,15 @@ def main() -> None:
     skipped_cap = False
 
     for fpath in files:
+        rel = fpath.relative_to(ROOT).as_posix()
+
+        # Keep Archive paths visible in 00_REPO_TREE.txt, but do not copy
+        # historical/archive contents into the AI code bundle.
+        if rel.split("/", 1)[0] == "Archive":
+            continue
+
         if not is_text_candidate(fpath):
             continue
-        rel = fpath.relative_to(ROOT).as_posix()
         try:
             fsize = fpath.stat().st_size
         except OSError:

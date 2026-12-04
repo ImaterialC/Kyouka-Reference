@@ -15,8 +15,9 @@ This package is a read-only Coneshell V3 VFS extraction prototype. It keeps V3 h
 
 ## Fail-closed / safety behavior
 
-- Expected size, manifest MD5, input SHA-256, and output SHA-256 mismatches are hard failures.
+- Expected size, manifest MD5, input SHA-256, and output SHA-256 mismatches are hard failures. Output SHA-256 is computed from the staged file bytes after SQLite validation, not just from the in-memory plaintext.
 - RSA verification is mandatory by default. Missing or invalid certificate/signature fails. Explicit `--skip-signature` returns `partial` (exit 2), never `complete`.
+- A `complete` result requires all three source-identity inputs (`--expected-size`, `--expected-md5`, and `--expected-sha256`) to be supplied and match. If source identity is absent or incomplete, a valid extraction may still be promoted for research but is marked `partial` (exit 2), never `complete`.
 - AES-GCM status is recorded independently from RSA; invalid RSA can still be reported alongside successful GCM authentication, but output is never promoted.
 - Input and output sizes, output workspace, LZ4 expansion ratio, literals, and match appends are bounded.
 - Only a valid SQLite 3 file with `PRAGMA quick_check` exactly `ok` is accepted.
@@ -51,10 +52,10 @@ python coneshell_v3.py \
   --report win_0003.report.json
 ```
 
-This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. The local synthetic test suite currently passes 31 tests in this Linux/Python 3.13 environment; Windows execution and same-input real-file replay remain outstanding. Do not treat this synthetic result as source/security sign-off or Phase C approval.
+This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. GitHub Actions exact-head validation passed on Ubuntu and Windows in exact PR head `528bbf3107b657e8790e36c8f819bb2ce73e371c` in run [47189624857](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189624857): Ubuntu reported 35 passed; Windows reported 34 passed and 1 platform-specific FIFO test skipped. On both platforms the seven SHA-256 manifest entries and source compilation passed. The tests remain synthetic; no retail CDB/tally replay or independent certificate golden vector is included. Do not treat this as source/security sign-off or Phase C approval.
 
 ## License/provenance
 
 The reader is an independent Python implementation based on source behavior documented in MIT-licensed LukeFZ/LibConeshell, pinned commit `d73320b1183b6e6b7c5535734f0498bbcc7dc0e1`. Retain the upstream MIT notice. No PCRCalculator/MZQ source is copied. No game binaries or proprietary Cygames components are included. See `LICENSE`.
 
-This is a Phase B research artifact only. It is not approved for integration into Kyouka Beta. The exact Windows CDB/tally replay, a separate independent security review of this revised package, full Windows tests, SQL-export reconciliation, and explicit GPT-6 Phase C authorization are still required. See `PHASE_B_STATUS.md`.
+This is a Phase B research artifact only. It is not approved for integration into Kyouka Beta. The exact Windows CDB/tally replay, an independent certificate golden vector, a separate independent review of the exact revised head, full SQLite/SQL-export reconciliation, and explicit GPT-6 Phase C authorization are still required. See `PHASE_B_STATUS.md`.

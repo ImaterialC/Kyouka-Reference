@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import struct
 from pathlib import Path
@@ -229,7 +230,15 @@ def test_valid_certificate_signature_completes_run(tmp_path, crypto_material):
     cert_path = tmp_path / "publisher.cert"
     source.write_bytes(make_v3_cdb(database, private_key))
     cert_path.write_bytes(certificate)
-    report = cv.inspect_cdb_v3(source, output, certificate_path=cert_path)
+    cdb_bytes = source.read_bytes()
+    report = cv.inspect_cdb_v3(
+        source,
+        output,
+        certificate_path=cert_path,
+        expected_size=len(cdb_bytes),
+        expected_md5=hashlib.md5(cdb_bytes).hexdigest(),
+        expected_sha256=hashlib.sha256(cdb_bytes).hexdigest(),
+    )
     assert report["outcome"] == "complete"
     assert report["exit_code"] == 0
     assert report["rsa_signature"]["status"] == "verified"
@@ -394,11 +403,20 @@ def test_unicode_and_uri_metacharacter_output_path(tmp_path, crypto_material):
     database = make_sqlite_bytes(tmp_path)
     source = tmp_path / "input.cdb"
     cert = tmp_path / "cert.bin"
-    output = tmp_path / "Unicode 空白 #? output.sqlite"
+    output_name = "Unicode 空白 # output.sqlite" if os.name == "nt" else "Unicode 空白 #? output.sqlite"
+    output = tmp_path / output_name
     source.write_bytes(make_v3_cdb(database, private_key))
     cert.write_bytes(certificate)
-    report = cv.inspect_cdb_v3(source, output, certificate_path=cert)
-    assert report["outcome"] == "complete"
+    cdb_bytes = source.read_bytes()
+    report = cv.inspect_cdb_v3(
+        source,
+        output,
+        certificate_path=cert,
+        expected_size=len(cdb_bytes),
+        expected_md5=hashlib.md5(cdb_bytes).hexdigest(),
+        expected_sha256=hashlib.sha256(cdb_bytes).hexdigest(),
+    )
+    assert report["outcome"] == "complete", report.get("message")
     assert output.read_bytes() == database
 
 
@@ -416,6 +434,9 @@ def test_overwrite_is_only_after_validation_and_output_has_expected_hash(tmp_pat
         output,
         certificate_path=cert,
         overwrite=True,
+        expected_size=source.stat().st_size,
+        expected_md5=hashlib.md5(source.read_bytes()).hexdigest(),
+        expected_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
         expected_output_sha256=hashlib.sha256(database).hexdigest(),
     )
     assert report["outcome"] == "complete"
@@ -531,3 +552,85 @@ def test_cli_usage_errors_return_64(capsys):
         cv.main(["--not-an-option"])
     assert exc.value.code == 64
     capsys.readouterr()
+
+
+def test_staged_output_is_hashed_from_disk_before_promotion(tmp_path, crypto_material, monkeypatch):
+    private_key, certificate = crypto_material
+    database = make_sqlite_bytes(tmp_path)
+    source = tmp_path / "input.cdb"
+    cert = tmp_path / "cert.bin"
+    output = tmp_path / "output.sqlite"
+    source.write_bytes(make_v3_cdb(database, private_key))
+    cert.write_bytes(certificate)
+    original_hash = hashlib.sha256(database).hexdigest()
+    original_hash_file = cv._hash_staged_file
+
+    def tamper_then_hash(path, limits):
+        path.write_bytes(b"tampered staged file")
+        return original_hash_file(path, limits)
+
+    monkeypatch.setattr(cv, "_hash_staged_file", tamper_then_hash)
+    cdb_bytes = source.read_bytes()
+    report = cv.inspect_cdb_v3(
+        source,
+        output,
+        certificate_path=cert,
+        expected_size=len(cdb_bytes),
+        expected_md5=hashlib.md5(cdb_bytes).hexdigest(),
+        expected_sha256=hashlib.sha256(cdb_bytes).hexdigest(),
+        expected_output_sha256=original_hash,
+    )
+    assert report["outcome"] == "failed"
+    assert report["first_failed_stage"] == "output_integrity"
+    assert not output.exists()
+
+
+def test_input_workspace_limit_rejects_before_aes_decrypt(tmp_path, crypto_material, monkeypatch):
+    private_key, _certificate = crypto_material
+    source = tmp_path / "input.cdb"
+    source.write_bytes(make_v3_cdb(make_sqlite_bytes(tmp_path), private_key))
+    raw_size = source.stat().st_size
+
+    def unexpected_decrypt(_header):
+        raise AssertionError("AES-GCM must not run after workspace preflight fails")
+
+    monkeypatch.setattr(cv, "decrypt_v3_aes_gcm", unexpected_decrypt)
+    limits = cv.ReadLimits(
+        max_input_bytes=raw_size + 1,
+        max_output_bytes=1024 * 1024,
+        max_expansion_ratio=64,
+        max_workspace_bytes=(3 * raw_size) + 1,
+    )
+    report = cv.inspect_cdb_v3(source, tmp_path / "out.sqlite", skip_signature=True, limits=limits)
+    assert report["outcome"] == "failed"
+    assert report["first_failed_stage"] == "input_read"
+    assert not (tmp_path / "out.sqlite").exists()
+
+
+def test_missing_complete_source_identity_is_partial_not_complete(tmp_path, crypto_material):
+    private_key, certificate = crypto_material
+    database = make_sqlite_bytes(tmp_path)
+    source = tmp_path / "input.cdb"
+    cert = tmp_path / "cert.bin"
+    output = tmp_path / "output.sqlite"
+    source.write_bytes(make_v3_cdb(database, private_key))
+    cert.write_bytes(certificate)
+    report = cv.inspect_cdb_v3(source, output, certificate_path=cert)
+    assert report["rsa_signature"]["status"] == "verified"
+    assert report["aes_gcm"]["status"] == "authenticated"
+    assert report["stages"]["manifest_integrity"]["status"] == "skipped"
+    assert report["outcome"] == "partial"
+    assert report["exit_code"] == 2
+    assert output.read_bytes() == database
+
+
+def test_fifo_input_is_rejected_before_read_open(tmp_path):
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO creation is unavailable on this platform.")
+    source = tmp_path / "blocked-input.cdb"
+    os.mkfifo(source)
+    report = cv.inspect_cdb_v3(source, tmp_path / "out.sqlite", skip_signature=True)
+    assert report["outcome"] == "failed"
+    assert report["first_failed_stage"] == "input_read"
+    assert "regular" in report["message"].lower()
+    assert not (tmp_path / "out.sqlite").exists()

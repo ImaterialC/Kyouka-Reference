@@ -38,6 +38,6 @@ The current package has synthetic Windows and Ubuntu CI evidence. This does not 
 ## Preservation notes
 
 - Seven Beta-linked root compatibility files remain at their original paths.
-- The `sample/` inputs remain unchanged; `sample/MANIFEST.md` is documentation only and its SHA-256 fields are deliberately pending local hashing.
+- The `sample/` inputs remain unchanged; `sample/MANIFEST.md` records verified local MD5 and SHA-256 digests for all 18 files.
 - Three historical ZIP snapshots remain in `Archive/`: member-by-member SHA-256 parity has not yet been independently verified, so cleanup does not delete them.
 - Beta repository files and the historical review branch link have not been changed.

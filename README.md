@@ -7,7 +7,7 @@ Kyouka Reference preserves research artifacts, acquired sample inputs, review pa
 ## Repository roles
 
 1. **Sandbox** — isolated research prototypes and their synthetic tests. The hardened Coneshell V3 reader is in [`sandbox/coneshell-v3/`](sandbox/coneshell-v3/). It is a read-only research candidate, not an integrated Beta component.
-2. **Sample Staging** — source samples preserved as inputs for controlled inspection. See [`sample/MANIFEST.md`](sample/MANIFEST.md). The manifest documents filenames and sizes; SHA-256 values remain pending local hashing. Do not modify the existing sample files as part of documentation cleanup.
+2. **Sample Staging** — source samples preserved as inputs for controlled inspection. See [`sample/MANIFEST.md`](sample/MANIFEST.md). The manifest now records verified local MD5 and SHA-256 digests for all 18 files; the sample binaries themselves remain unchanged. Do not modify the existing sample files as part of documentation cleanup.
 3. **AI Comms** — dated handoffs, acquisition reports, and the active [`comms/BOARD.md`](comms/BOARD.md). The board is the current status index; dated reports remain the underlying evidence.
 4. **Archive** — superseded plans, historical transcripts, closure reports, and out-of-scope research preserved for traceability. Archive content is intentionally excluded from the AI code bundle while its file paths remain visible in the repository tree index.
 

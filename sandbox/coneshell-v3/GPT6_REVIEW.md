@@ -82,7 +82,7 @@ The candidate branch adds tests for staged-file hash readback, pre-read workspac
 
 ## Addendum — cross-platform candidate CI (2026-12-04)
 
-The exact candidate source/test commit \`18271219c330d712d3b784b866877022b86a96e9\` passed GitHub Actions run [47189290059](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059):
+The exact candidate source/test commit \`528bbf3107b657e8790e36c8f819bb2ce73e371c\` passed GitHub Actions run [47189624857](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189624857):
 
 - Ubuntu latest: all 7 SHA-256 entries passed, \`compileall\` passed, **35 tests passed**.
 - Windows latest: all 7 SHA-256 entries passed, \`compileall\` passed, **34 tests passed and 1 skipped**. The skipped test is FIFO creation because \`os.mkfifo\` is unavailable on Windows.

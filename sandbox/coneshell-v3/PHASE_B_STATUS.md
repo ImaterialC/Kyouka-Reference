@@ -26,7 +26,7 @@
 | `python -m compileall -q coneshell_v3.py test_coneshell_v3.py` | Passed | Passed |
 | `python -m pytest -q` | **35 passed** | **34 passed, 1 skipped** |
 
-Exact-head GitHub Actions run: [47189290059](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059). Python 3.13 and pinned cryptography 46.0.4 were used on both platforms. The Windows FIFO test is skipped because `os.mkfifo` is unavailable there; the remaining suite passed.
+Exact PR head `528bbf3107b657e8790e36c8f819bb2ce73e371c` GitHub Actions run: [47189624857](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189624857). Python 3.13 and pinned cryptography 46.0.4 were used on both platforms. The Windows FIFO test is skipped because `os.mkfifo` is unavailable there; the remaining suite passed.
 
 The tests use synthetic V3 fixtures and synthetic RSA certificates. The fixture constructor exists only in the test file; there is no production writer or repacker. Added regressions cover staged-file readback hashing, pre-read workspace rejection, incomplete source-identity status, FIFO rejection, and platform-valid Unicode/URI-special output paths. Cross-platform synthetic CI does not reproduce or authenticate the retail CDB.
 

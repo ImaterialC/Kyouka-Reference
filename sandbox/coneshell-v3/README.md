@@ -52,7 +52,7 @@ python coneshell_v3.py \
   --report win_0003.report.json
 ```
 
-This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. GitHub Actions exact-head validation passed on Ubuntu and Windows in run [47189290059](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059): Ubuntu reported 35 passed; Windows reported 34 passed and 1 platform-specific FIFO test skipped. On both platforms the seven SHA-256 manifest entries and source compilation passed. The tests remain synthetic; no retail CDB/tally replay or independent certificate golden vector is included. Do not treat this as source/security sign-off or Phase C approval.
+This package has not been run against the proprietary Windows sample or tally. The values above are expected identifiers from Qwen's report, not independent verification. GitHub Actions exact-head validation passed on Ubuntu and Windows in exact PR head `528bbf3107b657e8790e36c8f819bb2ce73e371c` in run [47189624857](https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189624857): Ubuntu reported 35 passed; Windows reported 34 passed and 1 platform-specific FIFO test skipped. On both platforms the seven SHA-256 manifest entries and source compilation passed. The tests remain synthetic; no retail CDB/tally replay or independent certificate golden vector is included. Do not treat this as source/security sign-off or Phase C approval.
 
 ## License/provenance
 

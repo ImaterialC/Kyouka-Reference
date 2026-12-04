@@ -11,8 +11,8 @@ $ python -m pytest -q
 35 passed in 1.19s
 
 Exact-head GitHub Actions validation
-Commit: 18271219c330d712d3b784b866877022b86a96e9
-Run: https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189290059
+Commit: 528bbf3107b657e8790e36c8f819bb2ce73e371c
+Run: https://github.com/ImaterialC/Kyouka-Reference/actions/runs/47189624857
 
 - Ubuntu latest: 7/7 SHA-256 entries passed; compileall passed; 35 passed.
 - Windows latest: 7/7 SHA-256 entries passed; compileall passed; 34 passed, 1 skipped.

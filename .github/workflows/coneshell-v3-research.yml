@@ -6,11 +6,11 @@ on:
       - main
       - "review/**"
     paths:
-      - "Coneshell_V3_Hardened_Research_Package/**"
+      - "sandbox/coneshell-v3/**"
       - ".github/workflows/coneshell-v3-research.yml"
   pull_request:
     paths:
-      - "Coneshell_V3_Hardened_Research_Package/**"
+      - "sandbox/coneshell-v3/**"
       - ".github/workflows/coneshell-v3-research.yml"
   workflow_dispatch:
 
@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: Coneshell_V3_Hardened_Research_Package
+        working-directory: sandbox/coneshell-v3
     steps:
       - name: Checkout
         uses: actions/checkout@v4

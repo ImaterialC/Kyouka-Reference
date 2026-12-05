@@ -1,0 +1,455 @@
+{
+  "anchor_resolution": {
+    "resolved_tables": {
+      "enemy_comment_override": {
+        "canonical_table": "v1_1bfe29c29f6bc18674e44520999265c39c642f1d8b74910bd3390878363e6290",
+        "category": "monster",
+        "columns": {
+          "comment": "09034af9f938f41a2b57604b8c85735124d66002076d1572f0760874908e9a7a",
+          "enemy_id": "32b85180d8f7d7d39778f11264afeee39a05f0f7d14a6882e08b99da4ed96906"
+        },
+        "columns_by_table": {
+          "v1_1bfe29c29f6bc18674e44520999265c39c642f1d8b74910bd3390878363e6290": {
+            "comment": "09034af9f938f41a2b57604b8c85735124d66002076d1572f0760874908e9a7a",
+            "enemy_id": "32b85180d8f7d7d39778f11264afeee39a05f0f7d14a6882e08b99da4ed96906"
+          },
+          "v1_eb435260eca584735513f4a4a6938f5ba38b90555a9d9872fa262cf1d08e729a": {
+            "comment": "bebb474a94307871bc6bb1c65c48e2b060cffd10c07610f77d740bdcbb58329d",
+            "enemy_id": "faa2ab2a57f6f52443df56b092037d4ed8c4e6115ddef1b53768690f69cbb30f"
+          }
+        },
+        "row_count": 261,
+        "row_counts_by_table": {
+          "v1_1bfe29c29f6bc18674e44520999265c39c642f1d8b74910bd3390878363e6290": 261,
+          "v1_eb435260eca584735513f4a4a6938f5ba38b90555a9d9872fa262cf1d08e729a": 261
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_1bfe29c29f6bc18674e44520999265c39c642f1d8b74910bd3390878363e6290",
+          "v1_eb435260eca584735513f4a4a6938f5ba38b90555a9d9872fa262cf1d08e729a"
+        ]
+      },
+      "room_unit_comments": {
+        "canonical_table": "v1_4277ab78772940d1077ab778228c21e6ad649b0d02b869eaed13ba88cdadc5db",
+        "category": "guildhouse",
+        "columns": {
+          "description": "57ffa866f8887573c56986d41b7bbfe4fe8cc4cb2e22839b20545336a1eb1619",
+          "id": "ba8da6efc454e6ebe9ad4456c83c53ace5871b323cab3baa97a3b988368bb38e",
+          "unit_id": "0af1dcd2021e23cd89ab59bfaf96169a7e753d4e85a353031117b8fc39a69f65"
+        },
+        "columns_by_table": {
+          "v1_4277ab78772940d1077ab778228c21e6ad649b0d02b869eaed13ba88cdadc5db": {
+            "description": "57ffa866f8887573c56986d41b7bbfe4fe8cc4cb2e22839b20545336a1eb1619",
+            "id": "ba8da6efc454e6ebe9ad4456c83c53ace5871b323cab3baa97a3b988368bb38e",
+            "unit_id": "0af1dcd2021e23cd89ab59bfaf96169a7e753d4e85a353031117b8fc39a69f65"
+          },
+          "v1_c52b91ea100577c01fd75c80835ee30722158c89c4db027670735bae1cf87fe5": {
+            "description": "d9fa1284bceb7019fd563aa9c84a2670b1c3e06e666fdc7470be688e0afd0960",
+            "id": "cc75950ae7c7e3238be86f411be5179b78b275cb3316864c210453e52458324f",
+            "unit_id": "e588054ca99886b894a05406bf789171272ee17e2f8390493ba9284d6877d099"
+          }
+        },
+        "row_count": 9373,
+        "row_counts_by_table": {
+          "v1_4277ab78772940d1077ab778228c21e6ad649b0d02b869eaed13ba88cdadc5db": 9373,
+          "v1_c52b91ea100577c01fd75c80835ee30722158c89c4db027670735bae1cf87fe5": 9373
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_4277ab78772940d1077ab778228c21e6ad649b0d02b869eaed13ba88cdadc5db",
+          "v1_c52b91ea100577c01fd75c80835ee30722158c89c4db027670735bae1cf87fe5"
+        ]
+      },
+      "skill_action": {
+        "canonical_table": "v1_24a9312c7e971f8f6f2875ac8905a3947de09f104a05003207d9dc5514fe941b",
+        "category": "skill",
+        "columns": {
+          "action_id": "2c4023c7584e8ef23eea988fbd4f790b997feb8bb20c23e4d1ef9ba7b73d7268",
+          "description": "886009bff5635379ba80003aee4247899ada49e55a00b0d62deb35a4d66aa650",
+          "level_up_disp": "495e4f01904429690ed284c25a931a4dd2b84c25b26cabaa2607f3712a5c5f58"
+        },
+        "columns_by_table": {
+          "v1_24a9312c7e971f8f6f2875ac8905a3947de09f104a05003207d9dc5514fe941b": {
+            "action_id": "2c4023c7584e8ef23eea988fbd4f790b997feb8bb20c23e4d1ef9ba7b73d7268",
+            "description": "886009bff5635379ba80003aee4247899ada49e55a00b0d62deb35a4d66aa650",
+            "level_up_disp": "495e4f01904429690ed284c25a931a4dd2b84c25b26cabaa2607f3712a5c5f58"
+          },
+          "v1_d8cf7acb64da141c2c70c66935b2d438ef22c067f9231172e1bc580efcd1eefb": {
+            "action_id": "3c89e7721ce57075619b3dd0c3b6b2d653a02e1390309183dabe457c94dc0966",
+            "description": "eb8a52639a97f37d4487ae85c7b774fa2b209f31b71e17f0466a96b03480724d",
+            "level_up_disp": "29a59fef9a579770bb2d5cc2db748866b01520cf1bc7b5992cad8b57a297cac8"
+          }
+        },
+        "row_count": 24925,
+        "row_counts_by_table": {
+          "v1_24a9312c7e971f8f6f2875ac8905a3947de09f104a05003207d9dc5514fe941b": 24925,
+          "v1_d8cf7acb64da141c2c70c66935b2d438ef22c067f9231172e1bc580efcd1eefb": 24925
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_24a9312c7e971f8f6f2875ac8905a3947de09f104a05003207d9dc5514fe941b",
+          "v1_d8cf7acb64da141c2c70c66935b2d438ef22c067f9231172e1bc580efcd1eefb"
+        ]
+      },
+      "skill_data": {
+        "canonical_table": "v1_252418e9934d816798f32c28d29587a68f9b34003ccbaca9494d252b1669fe51",
+        "category": "skill",
+        "columns": {
+          "description": "c3581b6fa3e5e34de8da2528f0f6782ec49f1f953695a0e7dcd8ea145963f2e1",
+          "name": "0ffb9e8b446376fbeb79f6d30a9680237fd6b65959a21b46c623cd08b49d37df",
+          "skill_id": "25cedf169aaef1ee2ae51ec4572bb57aa629f9a92c3ca06387865ea2eb36e244"
+        },
+        "columns_by_table": {
+          "v1_252418e9934d816798f32c28d29587a68f9b34003ccbaca9494d252b1669fe51": {
+            "description": "c3581b6fa3e5e34de8da2528f0f6782ec49f1f953695a0e7dcd8ea145963f2e1",
+            "name": "0ffb9e8b446376fbeb79f6d30a9680237fd6b65959a21b46c623cd08b49d37df",
+            "skill_id": "25cedf169aaef1ee2ae51ec4572bb57aa629f9a92c3ca06387865ea2eb36e244"
+          },
+          "v1_febe932bb349508650ebbbb4753688afc44fa28ad0741dc22c97018cc4d881eb": {
+            "description": "c3dc38a23a694e31c05329a6b8aa36448e800eafe238375c9640d9b84c222333",
+            "name": "e6e7640150e054f915894c942f86163846975494737880885cd588941911d913",
+            "skill_id": "12aa6235b831fd9d8ebc3e749dfbea6bf3a1d2a8f2d848316c9c74feca7d51d5"
+          }
+        },
+        "row_count": 8192,
+        "row_counts_by_table": {
+          "v1_252418e9934d816798f32c28d29587a68f9b34003ccbaca9494d252b1669fe51": 8192,
+          "v1_febe932bb349508650ebbbb4753688afc44fa28ad0741dc22c97018cc4d881eb": 8192
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_252418e9934d816798f32c28d29587a68f9b34003ccbaca9494d252b1669fe51",
+          "v1_febe932bb349508650ebbbb4753688afc44fa28ad0741dc22c97018cc4d881eb"
+        ]
+      },
+      "unit_comments": {
+        "canonical_table": "v1_2d3c80210d1a2d394afce49dd350281d0753b0a4275637e20abf6c34b27b5fff",
+        "category": "homescreen",
+        "columns": {
+          "description": "05a5937d95e7021691c36101583eb49adc816e217a1696d910a137be777f8d27",
+          "id": "4ac556f631c38f5a0d9acd469aacfd96a93480bc9a3b1cc1c51ec13c6d74f23f",
+          "unit_id": "76b6893d199afa38ea88a0d99cee1f76dbafa279b6fb0c6918a9c22b61872f38"
+        },
+        "columns_by_table": {
+          "v1_2d3c80210d1a2d394afce49dd350281d0753b0a4275637e20abf6c34b27b5fff": {
+            "description": "05a5937d95e7021691c36101583eb49adc816e217a1696d910a137be777f8d27",
+            "id": "4ac556f631c38f5a0d9acd469aacfd96a93480bc9a3b1cc1c51ec13c6d74f23f",
+            "unit_id": "76b6893d199afa38ea88a0d99cee1f76dbafa279b6fb0c6918a9c22b61872f38"
+          },
+          "v1_e220ad9bb5aed052a3af23ae17901324256deb59df107e8bb846c15d0cc7b378": {
+            "description": "a0689f22e675c4cf9347ffbbdbb92bf657c1a01d1e3f50ec6792374ae38086c6",
+            "id": "dfcda3019dd9283f07709665426760dd8e5ab04e24c2af1c5dbb13d9397452bd",
+            "unit_id": "f2d5ef4da8ed696ba5d4d7e6a90bf9a21c902e5bdc5752dfb92a825273d1aa65"
+          }
+        },
+        "row_count": 4659,
+        "row_counts_by_table": {
+          "v1_2d3c80210d1a2d394afce49dd350281d0753b0a4275637e20abf6c34b27b5fff": 4659,
+          "v1_e220ad9bb5aed052a3af23ae17901324256deb59df107e8bb846c15d0cc7b378": 4659
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_2d3c80210d1a2d394afce49dd350281d0753b0a4275637e20abf6c34b27b5fff",
+          "v1_e220ad9bb5aed052a3af23ae17901324256deb59df107e8bb846c15d0cc7b378"
+        ]
+      },
+      "unit_data": {
+        "canonical_table": "v1_1e83e7e56ec98837186bca2bf1c7f12329dbd9a381e8de0fa4a279c8987d5ea5",
+        "category": "enrichment",
+        "columns": {
+          "unit_id": "f752d24b8ac93ad41ab1766b215f9bc2108ee4b9b9308aefb35d189dce5c7c6c",
+          "unit_name": "13f09af4c68fb50137cc8ca9c9fbc5d1b37f5a38e708b2d44b9829644137420a"
+        },
+        "columns_by_table": {
+          "v1_1e83e7e56ec98837186bca2bf1c7f12329dbd9a381e8de0fa4a279c8987d5ea5": {
+            "unit_id": "f752d24b8ac93ad41ab1766b215f9bc2108ee4b9b9308aefb35d189dce5c7c6c",
+            "unit_name": "13f09af4c68fb50137cc8ca9c9fbc5d1b37f5a38e708b2d44b9829644137420a"
+          },
+          "v1_bbc4b012ab5d83ce83b76cd2a1474b8fe57a28552ca1150e7e07bb3d975edf46": {
+            "unit_id": "0a4137910477205ef40bf70a716fc15d522c63a82d90567b580b2db85b0fa38e",
+            "unit_name": "43597e0b06461658b444faf9e7ee0c9e05ece6862329e96530e72b33bfb00618"
+          }
+        },
+        "row_count": 465,
+        "row_counts_by_table": {
+          "v1_1e83e7e56ec98837186bca2bf1c7f12329dbd9a381e8de0fa4a279c8987d5ea5": 465,
+          "v1_bbc4b012ab5d83ce83b76cd2a1474b8fe57a28552ca1150e7e07bb3d975edf46": 465
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_1e83e7e56ec98837186bca2bf1c7f12329dbd9a381e8de0fa4a279c8987d5ea5",
+          "v1_bbc4b012ab5d83ce83b76cd2a1474b8fe57a28552ca1150e7e07bb3d975edf46"
+        ]
+      },
+      "unit_enemy_data": {
+        "canonical_table": "v1_1832906ca69b00b396392c6b062066dbdb4caedb9fa8d3308ee86ba4e22d123a",
+        "category": "monster",
+        "columns": {
+          "comment": "59f12e776589a9901836f3941ee38f274da96dc9238b15608d0c8818d8143b6e",
+          "unit_id": "db693a5f12355d44a3c5b2289d454168494b603910bfb6ccdf6ecea078af72cb",
+          "unit_name": "c4ade76a4d103cceb03563ce55eb354488ec6e15e7210fd2f4d6edd41d77ab53"
+        },
+        "columns_by_table": {
+          "v1_1832906ca69b00b396392c6b062066dbdb4caedb9fa8d3308ee86ba4e22d123a": {
+            "comment": "59f12e776589a9901836f3941ee38f274da96dc9238b15608d0c8818d8143b6e",
+            "unit_id": "db693a5f12355d44a3c5b2289d454168494b603910bfb6ccdf6ecea078af72cb",
+            "unit_name": "c4ade76a4d103cceb03563ce55eb354488ec6e15e7210fd2f4d6edd41d77ab53"
+          },
+          "v1_6765820aa815dae20c20c2c16a97cf9b6cd77574e674348ff3d246385b82b63e": {
+            "comment": "8f81ff3222005cf5b3a1c8cb936cd221d0cb0e1b8906c39c2a36da6541037a05",
+            "unit_id": "198080fc0abf31ccc637232775e3e9f560f7517ec4f042123baf91dccc6360fc",
+            "unit_name": "886f2bad7bdce70a8d5536b0696b0b2a00b5913fb2a3c55e6848b89a5ed64664"
+          }
+        },
+        "row_count": 2482,
+        "row_counts_by_table": {
+          "v1_1832906ca69b00b396392c6b062066dbdb4caedb9fa8d3308ee86ba4e22d123a": 2482,
+          "v1_6765820aa815dae20c20c2c16a97cf9b6cd77574e674348ff3d246385b82b63e": 2482
+        },
+        "row_counts_consistent": true,
+        "twin_count": 2,
+        "twin_tables": [
+          "v1_1832906ca69b00b396392c6b062066dbdb4caedb9fa8d3308ee86ba4e22d123a",
+          "v1_6765820aa815dae20c20c2c16a97cf9b6cd77574e674348ff3d246385b82b63e"
+        ]
+      }
+    },
+    "status": "passed",
+    "unresolved_tables": {},
+    "v1_table_count": 2024
+  },
+  "application_version": "1.0.98",
+  "cdb_decryption": {
+    "aes_gcm": {
+      "status": "authenticated"
+    },
+    "manifest_integrity": {
+      "checks": {
+        "actual_md5": "94cbee8de322e37c14764107de642741",
+        "actual_sha256": "6d93bf48b4c8ef28bff14045c92fc056f99f786df27d6ae3d39c80f938b2a473",
+        "actual_size": 30506739,
+        "expected_md5": null,
+        "expected_sha256": null,
+        "expected_size": null
+      },
+      "identity_complete": false,
+      "pool_token_note": "Pool token is provenance only and is never treated as a content hash.",
+      "status": "skipped"
+    },
+    "output_sqlite_path": null,
+    "output_sqlite_retained": false,
+    "output_sqlite_sha256": "e953afdb6397498226d1aacc4b8f8e22e09fca8f5661ca3be0250e901c2a2c8d",
+    "output_sqlite_size_bytes": 112132096,
+    "rsa_signature": {
+      "status": "skipped_by_config"
+    }
+  },
+  "exit_code": 2,
+  "export_format": "all",
+  "exported_at_utc": "2026-12-05T10:38:05.044448+00:00",
+  "exported_row_counts": {
+    "by_category": {
+      "guildhouse": {
+        "exported_entries": 9373,
+        "table_rows": 9373
+      },
+      "homescreen": {
+        "exported_entries": 4659,
+        "table_rows": 4659
+      },
+      "monster": {
+        "exported_entries": 4928,
+        "table_rows": 2743
+      },
+      "skill": {
+        "exported_entries": 19203,
+        "table_rows": 33117
+      }
+    },
+    "by_table": {
+      "enemy_comment_override": {
+        "category": "monster",
+        "exported_entries": 261,
+        "fields": {
+          "comment": 261
+        },
+        "table_rows": 261
+      },
+      "room_unit_comments": {
+        "category": "guildhouse",
+        "exported_entries": 9373,
+        "fields": {
+          "description": 9373
+        },
+        "table_rows": 9373
+      },
+      "skill_action": {
+        "category": "skill",
+        "exported_entries": 13382,
+        "fields": {
+          "description": 8414,
+          "level_up_disp": 4968
+        },
+        "table_rows": 24925
+      },
+      "skill_data": {
+        "category": "skill",
+        "exported_entries": 5821,
+        "fields": {
+          "description": 2935,
+          "name": 2886
+        },
+        "table_rows": 8192
+      },
+      "unit_comments": {
+        "category": "homescreen",
+        "exported_entries": 4659,
+        "fields": {
+          "description": 4659
+        },
+        "table_rows": 4659
+      },
+      "unit_enemy_data": {
+        "category": "monster",
+        "exported_entries": 4667,
+        "fields": {
+          "comment": 2185,
+          "unit_name": 2482
+        },
+        "table_rows": 2482
+      }
+    },
+    "total_exported_entries": 38163,
+    "total_table_rows": 49892
+  },
+  "first_failed_stage": null,
+  "format": "Kyouka CDB Non-Story Text Export",
+  "input": {
+    "md5": "94cbee8de322e37c14764107de642741",
+    "path": "D:\\Kyouka-Reference\\sample\\masterdata_master_0003.cdb",
+    "sha256": "6d93bf48b4c8ef28bff14045c92fc056f99f786df27d6ae3d39c80f938b2a473",
+    "size_bytes": 30506739,
+    "type": "cdb"
+  },
+  "message": "Payload was extracted and SQLite-validated, but publisher RSA verification was explicitly skipped and complete source identity (expected size, manifest MD5, and input SHA-256) was not supplied.",
+  "outcome": "partial",
+  "output_files": {
+    "guildhouse.csv": {
+      "category": "guildhouse",
+      "entry_count": 9373,
+      "format": "csv",
+      "path": "D:\\kyouka_nonstory_export\\guildhouse.csv",
+      "sha256": "619c7caf4f4a7a730b9394f977af61c7358b7523deddf122226d65a5d022ab04",
+      "size_bytes": 2518530
+    },
+    "guildhouse.json": {
+      "category": "guildhouse",
+      "entry_count": 9373,
+      "format": "json",
+      "path": "D:\\kyouka_nonstory_export\\guildhouse.json",
+      "sha256": "646b9c1255e3e8a3ecb07308763e8b06dfb7f1e4adbe15f6ee5eafae4c23d9af",
+      "size_bytes": 4114581
+    },
+    "guildhouse.tsv": {
+      "category": "guildhouse",
+      "entry_count": 9373,
+      "format": "tsv",
+      "path": "D:\\kyouka_nonstory_export\\guildhouse.tsv",
+      "sha256": "6605b97f0cdb764df54af794089238c786e9f19e2f4a541d988d589735d82946",
+      "size_bytes": 2518530
+    },
+    "homescreen.csv": {
+      "category": "homescreen",
+      "entry_count": 4659,
+      "format": "csv",
+      "path": "D:\\kyouka_nonstory_export\\homescreen.csv",
+      "sha256": "a68a6a49778f0de032ecde67af6f5227c98aea5bf03015d2e1a8bcec6d51d2a1",
+      "size_bytes": 1480318
+    },
+    "homescreen.json": {
+      "category": "homescreen",
+      "entry_count": 4659,
+      "format": "json",
+      "path": "D:\\kyouka_nonstory_export\\homescreen.json",
+      "sha256": "24ea3229b57f51aa3aaca03bfd874d2e3e1509837fb02d316cec0ad68106c79c",
+      "size_bytes": 2276172
+    },
+    "homescreen.tsv": {
+      "category": "homescreen",
+      "entry_count": 4659,
+      "format": "tsv",
+      "path": "D:\\kyouka_nonstory_export\\homescreen.tsv",
+      "sha256": "68a82fa81708662ed5f6d674953e4a1b7bb8a2a33acc29c9e3d36380f4ca0e29",
+      "size_bytes": 1480318
+    },
+    "monster.csv": {
+      "category": "monster",
+      "entry_count": 4928,
+      "format": "csv",
+      "path": "D:\\kyouka_nonstory_export\\monster.csv",
+      "sha256": "807304e6b391916f50f7eac9018c884f9ab35da0db4fd8cc0ab3a5b66643b8b0",
+      "size_bytes": 2362222
+    },
+    "monster.json": {
+      "category": "monster",
+      "entry_count": 4928,
+      "format": "json",
+      "path": "D:\\kyouka_nonstory_export\\monster.json",
+      "sha256": "8632603e82a855a4b13e1793ff986f0e0cf70e7efc4b74f84718e2552e9293ea",
+      "size_bytes": 3220242
+    },
+    "monster.tsv": {
+      "category": "monster",
+      "entry_count": 4928,
+      "format": "tsv",
+      "path": "D:\\kyouka_nonstory_export\\monster.tsv",
+      "sha256": "6a03cf5f4c94a5c6ed274e3c87238ed37820797640f42272c7ace99a6eb04fb2",
+      "size_bytes": 2362222
+    },
+    "skill.csv": {
+      "category": "skill",
+      "entry_count": 19203,
+      "format": "csv",
+      "path": "D:\\kyouka_nonstory_export\\skill.csv",
+      "sha256": "4e13acb8a907b812fdf2caec4b002610af317f041f18563dfa138fe7a8abe384",
+      "size_bytes": 4035214
+    },
+    "skill.json": {
+      "category": "skill",
+      "entry_count": 19203,
+      "format": "json",
+      "path": "D:\\kyouka_nonstory_export\\skill.json",
+      "sha256": "bba1bc5db48817775b12d838ece3bfb31e4f49bceccab3a12d1985559356bdf1",
+      "size_bytes": 7338172
+    },
+    "skill.tsv": {
+      "category": "skill",
+      "entry_count": 19203,
+      "format": "tsv",
+      "path": "D:\\kyouka_nonstory_export\\skill.tsv",
+      "sha256": "00b946535088a6555acc5a89282866c8fb6720ec0af9e2cf1f37e9caf2ad455d",
+      "size_bytes": 4035212
+    }
+  },
+  "provenance_path": "D:\\kyouka_nonstory_export\\cdb_text_export_provenance.json",
+  "requested_categories": [
+    "homescreen",
+    "guildhouse",
+    "skill",
+    "monster"
+  ],
+  "sqlite": {
+    "quick_check": "ok",
+    "sha256": "e953afdb6397498226d1aacc4b8f8e22e09fca8f5661ca3be0250e901c2a2c8d",
+    "size_bytes": 112132096,
+    "table_count": 2025,
+    "v1_table_count": 2024
+  },
+  "warnings": []
+}

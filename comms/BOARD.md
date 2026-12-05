@@ -12,11 +12,11 @@ This board is the active status summary. Detailed evidence remains in the dated 
 |---|---|---|
 | M4A Stage A acquisition | **VERIFIED — Windows TruthVersion 10071800** | Live CDN acquisition scope documented in [the 2026-12-04 operator report](2026-12-04/2026-12-04_Operator_CDB-Acquisition-Stage-A.md). This verifies acquisition only; it does not establish CDB decode or runtime acceptance. |
 | PR #130 Stage A safeguards | **MERGED** | F1–F6 closure work is merged in the Beta repository. Historical closure reports are preserved under `Archive/reports/2026-12-04/stage-a/`. |
-| Gate 1 — synthetic vector | **VERIFIED — synthetic only** | The synthetic vector validates the tested fixture path; it is not a retail CDB replay or independent live-certificate proof. |
-| Gate 2 — dual implementation / replay | **RESEARCHER-REPORTED — pending maintainer replay** | Reported results are not maintainer-verified. Do not mark this gate verified until exact inputs and outputs are independently replayed. |
-| Gate 3 | **OPEN** | Required reconciliation/review work is incomplete. |
-| Gate 4 | **OPEN** | Required independent acceptance work is incomplete. |
-| CDB Phase C | **NOT AUTHORIZED** | No writer, signer, repacker, rebuild, Apply/Replace, runtime acceptance, or production integration is approved. |
+| Gate 1 — synthetic vector | **VERIFIED — synthetic / differential vector** | Independent synthetic certificate-to-PEM golden vectors validate the tested transform semantics; this is synthetic differential evidence, not retail certificate material. |
+| Gate 2 — dual implementation / replay | **PARTIAL MAINTAINER-REPRODUCED** | Windows AES-GCM/LZ4/SQLite/SHA-256 verified with `cryptography 46.0.4`; retail RSA remains `RSA_REPLAY_BLOCKED` because no local 524-byte tally / 472-byte certificate is available. |
+| Gate 3 | **VERIFIED — 2,024 / 2,024 matched tables reconciled** | Cross-platform row-multiset reconciliation: 1,616 exact + 400 lossy-exporter-compatible + 8 PHP 14-significant-figure float-only tables; 6 named exports remain `export_only_sql_files`. |
+| Gate 4 | **PASS — `GATE4_PASS_NO_BLOCKERS`** | Independent Qwen audit of the exact pinned Coneshell V3 head: 0 P0 / 0 P1; 5 non-blocking P2 notes (`QWEN-G4-01`..`QWEN-G4-05`) logged for any future authorized Phase C work. |
+| CDB Phase C | **NOT AUTHORIZED** | No writer, signer, repacker, rebuild, Apply/Replace, runtime acceptance, or production integration is approved. Gate 2 retail RSA replay remains blocked pending the owner decision and explicit authorization. |
 | `0004.cdb` / detached `.sig` | **UNKNOWN** | The staged split ZIP volumes and signature sidecar have not established the `0004.cdb` format or authenticity semantics. The Coneshell reader does not support `0004`. |
 | IL2CPP sample inspection | **ARCHIVED / OUT OF SCOPE** | The 2026-12-04 inspection is preserved under `Archive/reports/2026-12-04/il2cpp/`; it is not evidence about CDB cryptography or `0004`. |
 

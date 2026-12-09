@@ -1,0 +1,7 @@
+# Mimi Artifact Index (`D:\Kyouka-Reference\Mimi\`)
+
+Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough reports and local smoke-test logs (`reports/`), and screenshots (`screenshots/`).
+
+| Date | Kind | Relative Path | Summary |
+| :--- | :--- | :--- | :--- |
+| 2026-12-10 | Report | `reports/stage3-pr9-tempering-report.md` | Stage 3 Draft PR #9 (`feat/stage3-xuat-collision`) tempering audit traceability matrix (all 10 P1 + 6 P2 items) and separated Suggestions & Innovations |

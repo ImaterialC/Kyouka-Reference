@@ -85,7 +85,7 @@ For base `1206`, observed family rows include `unit_icon_unit_120611.unity3d`, `
 - No manifest path begins `a/hatsune` or `a/shiori` directly. Exact observed names are under `a/event_...`: `a/event_hatsuneeffect.unity3d` and `a/event_hatsunetoplabelcolordata.unity3d` (2 rows), plus `a/event_shiori_teaser_<5-digit-id>.unity3d` (83 rows; examples `event_shiori_teaser_20001.unity3d` and `event_shiori_teaser_20002.unity3d`).
 - The full `a/event_` group contains 2,155 paths in `event2_assetmanifest`, organized as a mixture of three-letter leading tokens and descriptive slugs. Examples: `event_abd.unity3d`, `event_acn_banner_logo.unity3d`, `event_adv_...`, `event_shiori_teaser_20001.unity3d`. The leading-token scan found 90 distinct groups; the three-letter scan includes ordinary filename stems as well as likely codenames, so those tokens should not all be treated as verified event identities.
 - `a/storydata_5<6 digits>.unity3d`: 4,476 rows. The leading four-digit groups range from `5001` to `5222`; 109 distinct four-digit groups occur. Examples: `storydata_5001000.unity3d`, `storydata_5001001.unity3d`, `storydata_5222000.unity3d`.
-- A bare `a/still_5...` path is absent. The related present family is `a/storydata_still_5<8 digits>.unity3d`: 759 rows; examples `storydata_still_500000001.unity3d`, `storydata_still_500100401.unity3d`, `storydata_still_522200101.unity3d`.
+- A bare `a/still_5...` path is absent. The related present family is `a/storydata_still_5<8 digits>.unity3d`: 759 rows; examples `storydata_still_500000001.unity3d`, `storydata_still_500100401.unity3d`, `storydata_still_500100401.unity3d`.
 - Movie paths are under `m/`, with the complete 28-prefix distribution in section 1. Story/event-like rows use `m/story_<id>.usm` (1,056 rows); event character-like movie rows also use the generic `m/event_<id>.usm` (174 rows). The cached `D:\CDN\m` subset currently has only two `arcade_` files, so it does not cover these manifest groups.
 
 ### DB availability, tables, and columns
@@ -118,3 +118,4 @@ The packaged JSON also contains localized character-name keys; they are intentio
 ## Method
 
 The census parsed manifest first-column paths only, counted exact path/name matches, and used SQLite `mode=ro` with schema metadata (`sqlite_master`, `PRAGMA table_info`) and row counts. The event-token scan compared exact candidate token values against text columns and emitted only matched table/column identifiers, not values. No Explorer source, manifest, DB, or CDN file was written or altered.
+

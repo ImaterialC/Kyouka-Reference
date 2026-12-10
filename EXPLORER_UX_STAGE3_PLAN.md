@@ -1,389 +1,402 @@
 # Explorer UX Overhaul — Stage 3 Implementation Plan (`v1.0.115`)
 
+**Revision:** Rev 2 — Tempered & Implementation-Ready (incorporates all 4 cross-AI tempering resolutions)  
 **Title:** Explicit `Explorer -> Download` Handoff, `Browse in Explorer` Bridge & Progressive Disclosure (`▸ Advanced Filters`)  
 **Target Repository:** `ImaterialC/Kyouka-Asset-Explorer-Beta` (`D:\Kyouka-Asset-Explorer-Beta`)  
-**Baseline:** `origin/main` @ `2aa7c55b` (`v1.0.114`, Stage 2 merged; local branch inspected at identical Stage 2 tip `a7c8a7be`) -> **Target Version:** `1.0.115`  
+**Baseline:** `origin/main` @ `2aa7c55b` (`v1.0.114`, Stage 2 merged) -> **Target Version:** `1.0.115`  
 **Prior Stages:**
 - Stage 1 (`v1.0.113`, `c3d0ddde`): Headless `IntentResolver`, census-verified Explorer groups, What/Variant chip toolbar, Glossary `Search Aliases`.
 - Stage 2 (`v1.0.114`, `2aa7c55b`): Pruned 14-entry non-leaky `PRESETS` catalog, CLI `_compose_preset_extra_filter()`, `describe_filter_scope()` multi-manifest fix, Task-First `F1` Quick Guide.
 
-**Content Boundary:** English-only architecture & UX specification containing module contracts, state transitions, wireframes, widget invariants, and test plans; zero raw Japanese dialogue.
+**Content Boundary:** English-only architecture & UX specification containing module contracts, reducer state machines, Tk 8.6 invariants, WCAG contrast budgets, wireframes, and test plans; zero raw Japanese dialogue.
 
 ---
 
 ## Scope & Non-Negotiable Hard Invariants
 
-1. **Strict `G-07` CDB isolation (defense-in-depth):** `.cdb`/`.sig` files NEVER enter the standard Download Queue, `Preview Queue`, or `UnityPy`. CDB-only Explorer selections route strictly to the isolated `Master Data (CDB)` panel (`_activate_cdb_panel_for_explorer()`). Mixed selections strip `.cdb`/`.sig` with an explicit warning. Validation is enforced at four boundaries: `build_explorer_handoff_plan()`, `explorer_target_to_metadata_match()`, `summarize_download_queue()` / `build_queue_preview_rows()`, and `Dataminer.download_cdn_assets()`.
-2. **Strict `G-12` `set_busy` synchronization:** Every new interactive button/control participates in `_set_busy(True/False)` automatically, guards callbacks against `getattr(self, "_busy", False)`, and re-synchronizes live queue & badge state on `_set_busy(False)` so stale pre-run enabled/disabled snapshots never linger.
-3. **Non-destructive `user_presets.json` compatibility:** Zero schema changes to `src/preset_store.py`. All existing download, Delta (including legacy `delta_scope != "all"`), and CDB recipes continue loading, applying, saving, and deleting without migration or data loss.
-4. **Clean `src/ui/` boundary:** Pure `grid()` / `grid_remove()` (zero `pack()` / `place()`) and zero `src/gui.py` (or `PIL` / `UnityPy`) imports inside `src/ui/download_right_panel.py` and the new headless `src/download_handoff.py`.
-5. **`980x680` @ 150% DPI safety:** Zero horizontal clipping or off-screen action buttons at `980x680` under `tk scaling` 150% (`2.0` on 96-DPI baseline). Collapsed standard view fits comfortably without unnecessary scroll; expanding `▸ Advanced Filters` seamlessly activates `SubtreeScrollController` with dynamic wraplengths.
-6. **Delta Update & CDB right panels unaffected:** Both `delta_panel` and `cdb_panel` retain their exact layout, options, tooltips, and action buttons. Neither shows `▸ Advanced Filters` or exposes standard Download Queue execution.
-7. **Raw datamining & failure-retention anchor:** Original downloaded bytes remain primary; never auto-download on handoff or preset selection; cancelled or partially failed queue runs retain unresolved targets in the queue so they stay visible and retryable.
-8. **Version & doc sync:** Bump `1.0.114` -> `1.0.115` across `src/__init__.py`, `README.md`, `LEDGER.md`, `IMPLEMENTATION_STATUS.md`, and `docs/ledger/DELTA_AND_GUI.md`; preserve `QUICK_GUIDE_SECTIONS` strict 1:1 backtick coverage (`15/15` labels, `8` sections / `16` labels, English-only).
+1. **Strict `G-07` CDB isolation (defense-in-depth across 5 boundaries):** `.cdb`/`.sig` files NEVER enter the standard Download Queue, `Preview Queue`, or `UnityPy`. CDB-only Explorer selections route strictly to the isolated `Master Data (CDB)` panel (`_activate_cdb_panel_for_explorer()`). Mixed selections strip `.cdb`/`.sig` with an explicit warning. Fail-closed validation is enforced at **five** boundaries:
+   1. `build_explorer_handoff_plan()` (`src/cdn_explorer_tree.py`)
+   2. `explorer_target_to_metadata_match()` (`src/cdn_explorer_tree.py`)
+   3. `is_cdb_or_sig_match()` inside `summarize_download_queue()` & `build_queue_preview_rows()` (`src/download_handoff.py`)
+   4. `Dataminer.download_cdn_assets()` **pre-network input gate** (rejects `.cdb`/`.sig` and forged `kind="asset_bundle"` before fetching any manifest)
+   5. `Dataminer.download_cdn_assets()` **post-manifest resolved-item gate** (rejects `CdbFile` and any `.cdb`/`.sig` item path/name before `_run_pipeline()` / `UnityPy`)
+2. **Single authoritative state reducer & UI projection:** All mode (`"queue"` vs `"filter"`), highlighted-vs-applied preset, drawer expand/collapse, and parked-queue transitions run through ONE pure reducer (`reduce_download_tab_state`) in `src/download_handoff.py` and render through ONE authoritative projection (`_render_download_workspace()`). No scattered side-effect mutations inside `_validate_filters_live()`, `_on_preset_selected()`, or `_set_busy(False)`.
+3. **Strict `G-12` `set_busy` synchronization:** Every interactive button/control is guarded against `_busy`, participates in `_set_busy(True/False)`, and on `_set_busy(False)` re-projects via `_render_download_workspace()` WITHOUT clobbering active Queue Mode or silently parking a failed/cancelled queue before `_download_metadata_queue._done()` reconciles unresolved targets.
+4. **Non-destructive `user_presets.json` compatibility:** Zero schema changes to `src/preset_store.py`. All existing download, Delta (including legacy `delta_scope != "all"`), and CDB recipes continue loading, applying, saving, and deleting verbatim.
+5. **Clean `src/ui/` boundary & Tk 8.6 safety:** Pure `grid()` / `grid_remove()` (zero `pack()` / `place()`), zero `src/gui.py` / `PIL` / `UnityPy` imports inside `src/ui/download_right_panel.py` and `src/download_handoff.py`, zero Tk widget reparenting (`advanced_drawer_frame` constructed before its `filter_box`/`except_box` children), ancestor `winfo_manager()` focus rescue, and WCAG AA (>= 4.5:1) badge contrast.
+6. **`980x680` @ 150% DPI safety:** Zero horizontal clipping or off-screen action buttons at `980x680` under 150% DPI (`tk scaling 2.0`). Wraplengths measure against inner right-panel viewport width (adjusting for scrollbar map/unmap) and both `action_bar` and `action_buttons` `<Configure>` events.
+7. **Delta Update & CDB right panels unaffected:** Both `delta_panel` and `cdb_panel` keep their exact layout, controls, tooltips, and Stage A / Delta execution contracts. Neither shows `▸ Advanced Filters`, leaks description text into `target_summary_box`, or runs standard Download Queue items.
+8. **Raw datamining & per-target failure retention:** Original downloaded bytes remain primary; never auto-download on handoff or preset selection; partial-failure or cancelled queue runs reconcile per target using `satisfied_target_keys` and `excluded_target_keys` (mirroring Delta's exact failure gates) so unresolved targets stay visible and retryable in `Download Queue (N)`.
+9. **Version & doc sync:** Bump `1.0.114` -> `1.0.115` across `src/__init__.py`, `README.md`, `LEDGER.md`, `IMPLEMENTATION_STATUS.md`, and `docs/ledger/DELTA_AND_GUI.md`; keep `QUICK_GUIDE_SECTIONS` strict `15/15` 1:1 backticks, `8` sections / `16` labels, English-only.
 
 ---
 
-## 1. Live Wiring Audit — Pain Points Found in Current Source
+## 1. Live Wiring Audit & Tempered Gaps
 
-Direct inspection of `src/gui.py`, `src/ui/download_right_panel.py`, `src/preset_capabilities.py`, and `src/cdn_explorer_tree.py` identified six concrete UX and architectural gaps:
+Direct inspection of `src/gui.py`, `src/ui/download_right_panel.py`, `src/preset_capabilities.py`, `src/dataminer.py`, `src/path_safety.py`, `src/delta_update.py`, and `src/cdn_explorer_tree.py` confirmed the following gaps:
 
-| # | Current Location | Live Defect / Friction | Stage 3 Resolution |
+| # | Live Location | Verified Gap | Tempered Stage 3 Fix |
 |---|---|---|---|
-| 1 | `src/gui.py:2381-2394`, `6177-6282` | Explorer multi-target selections enter `_metadata_download_queue` behind a gray button mislabeled **`Download Metadata (N)`** and log `"Added N exact Metadata target(s)"`. | Rename/re-present as unified **`Download Queue (N)`** with provenance-aware source badge (**`From Explorer`**, **`From Metadata`**, or **`From Explorer & Metadata`**) and prominent right-panel Queue card. |
-| 2 | `src/gui.py:2661-2711` | **Split-brain single vs multi Explorer handoff:** 1 checked file overwrites manual regex boxes (`_apply_exact_download_target`), while 2+ checked files go into the queue. Picking 1 file, returning to Explorer, and picking 1 more *silently overwrites* the first file instead of accumulating. | Route **all** standard Explorer handoffs (`single_standard` and `multi_standard`) into the unified Exact Download Queue; keep `_apply_exact_download_target()` for Manifest Browser / Metadata single-target regex transfer. |
-| 3 | `src/gui.py:2350-2395`, `9233-9275`, `9679-9736` | **Queue-vs-filter trap (R3):** After sending N files from Explorer, stale `story`/`storydata` regex filters stay visible and primary blue **`Start Download`** / **`Preview Targets`** still target those stale filters instead of the user's Explorer selection! Meanwhile 4 buttons crowd the bottom action bar (`Preview`, `Start Download`, `Download Metadata (0)`, `Clear`). | Introduce an explicit headless **`TargetSourceMode` (`"queue"` vs `"filter"`)**. In `"queue"` mode, primary buttons seamlessly become **`Preview Queue`** and **`Download Queue (N)`**, collapsing the action bar to 2 buttons (zero crowding at `980x680` @ 150% DPI) and eliminating accidental stale-filter downloads. |
-| 4 | `src/gui.py:1989-2057`, `2396-2400` | No direct bridge from Download back to Explorer. Worse, Kyouka starts with row `0` (**Delta Update**) selected, so any bridge placed only inside `standard_panel` would be invisible on startup. | Place a compact **`Browse in Explorer…`** button in the Left Pane (`Quick Target Presets`, always visible across Delta/CDB/Standard) plus **`Return to Explorer`** inside the active Queue card. |
-| 5 | `src/ui/download_right_panel.py:943-1052` | Raw `RegEx`, `CDN Path`, `Manifest Filter`, `AssetBundle Filter`, `File Filter`, and `Exclude Download Targets` fields sit permanently expanded for everyday users, intimidating beginners and inflating vertical height. | Collapse `filter_box` + `except_box` by default behind a **`▸ Advanced Filters`** toggle bar with a live status badge (preset / custom / invalid / paused-for-queue). |
-| 6 | `src/gui.py:2038`, `2231`, `6816-6826`; `src/ui/download_right_panel.py:423-428` | **Two orphaned `StringVar`s + legacy defaults:** `preset_desc_var` (written in 22 places) and `filter_scope_var` (`describe_filter_scope()`) are updated live but have **no visible label** rendering them! Also `download_right_panel.py` still initializes `manifest_filter_var="story"` / `bundle_filter_var="storydata"` (pre-Stage-2 leaky defaults). | Surface `preset_desc_var` inside the compact **Active Target** summary card (collapsed everyday view), surface `filter_scope_var` inside `filter_box` (expanded `▸ Advanced Filters` view), and align default initial filter vars to Stage 2's anchored `^storydata2_assetmanifest$` / `^storydata_\d+\.unity3d$`. |
+| 1 | `src/gui.py:2381-2394`, `6177-6282` | Explorer multi-target selections enter `_metadata_download_queue` behind a gray button mislabeled **`Download Metadata (N)`** and log `"Added N exact Metadata target(s)"`. | Remove ghost `btn_metadata_queue` / `btn_clear_metadata_queue` widgets cleanly; present unified **`Download Queue (N)`** via primary action bar + prominent right-panel Queue card with explicit `QueuedDownloadItem.origins` provenance (`From Explorer` / `From Metadata` / `From Explorer & Metadata`). |
+| 2 | `src/gui.py:2661-2711` | **Split-brain 1-vs-N Explorer handoff:** 1 file overwrites regex filter vars (`_apply_exact_download_target`), while 2+ files enter the queue. Returning to Explorer to pick a 2nd file overwrites file #1. | Route **all** standard Explorer handoffs (`single_standard` and `multi_standard`) into the unified Exact Download Queue; keep `_apply_exact_download_target()` for Manifest Browser / Metadata explicit single-target regex transfer. |
+| 3 | `src/gui.py:7167-7249`, `8658-8671`, `9006-9008` | **State & lifecycle race traps:** (a) Single-clicking a preset currently alters capability without applying filters; (b) `_set_busy(False)` fires *before* `on_done()` and blindly re-enters `_on_preset_selected()`; (c) `_validate_filters_live()` mixing mode transitions causes unintended mode flips on programmatic var writes. | Separate **highlighted** vs **applied** preset in `DownloadTabState`; route all mutations through one pure reducer (`reduce_download_tab_state`) + one renderer (`_render_download_workspace`); keep `_validate_filters_live()` strictly pure; bind dedicated `_on_except_filter_edit()`; guard programmatic writes with `_suppressing_filter_traces()`. |
+| 4 | `src/gui.py:8482-8570`, `6261-6280`, `6665-6737` | **Preview, TruthVersion, provenance & partial-failure traps:** (a) `_update_download_action_summary()` only checks filter preview staleness and would wipe `Preview Queue`; (b) provenance inferred from `matched_queries` can be spoofed by searching `"cdn_explorer"` in Metadata; (c) queue lacks `TruthVersion` binding on Settings change; (d) `_download_metadata_queue._done()` uses all-or-nothing retention instead of per-target `satisfied_target_keys` reconciliation. | Dedicated Queue Mode branch in `_update_download_action_summary()`; `_preview_render_generation` bump + `resolve_output_path()` in `build_queue_preview_rows()`; explicit `QueuedDownloadItem(match, origins, source_truth_version)` with `raw_path`/`content_md5` identity & origin merge; per-target `reconcile_queue_after_run()` mirroring Delta's failure gates. |
+| 5 | `src/dataminer.py:1420-1609` | **Live `G-07` hardening gap:** All 4 live callers (`gui.py:5591, 5999, 6254, 8259` — Unity Inspector, Metadata, Download Queue, Delta) are standard-only (`delta_update.py` never passes `.cdb`/`.sig`; Stage A CDB uses `datamine()`), yet `download_cdn_assets()` checks `type(item).__name__` only *after* fetching manifests and never checks `.cdb`/`.sig` suffixes on forged `kind="asset_bundle"`. Reload error messages also hardcode `"metadata CDN search"`. | Add fail-closed pre-network AND post-manifest `.cdb`/`.sig` / `CdbFile` rejection gates in `Dataminer.download_cdn_assets()`, and generalize reload error wording to `"CDN Explorer or Metadata search"`. |
+| 6 | `src/ui/download_right_panel.py:423-428, 943-1052`; `src/gui.py:440-459, 1989-2057, 2328-2395` | **Tk 8.6, DPI, orphaned vars & contrast traps:** (a) `preset_desc_var` and `filter_scope_var` have no visible widget; (b) `COLORS["accent"]` (`#9474C8`, 3.52:1) and `COLORS["gold"]` (`#D7B45D`, 1.99:1) fail WCAG AA for small text; (c) `download_right_panel.py` defaults to pre-Stage-2 leaky `story`/`storydata`; (d) no Left-Pane Explorer bridge on Delta startup screen. | Construct `advanced_drawer_frame` before `filter_box`/`except_box`; hide `advanced_toggle_bar` while `queue_mode_active=True`; surface `filter_scope_label` inside `filter_box` & applied/highlighted summary in `target_summary_box`; use WCAG AA >= 4.5:1 badge pairs; add Left-Pane `Browse in Explorer…` (`after_idle` focus); measure inner viewport + `action_bar`/`action_buttons` wraplengths. |
 
 ---
 
-## 2. Clean Architecture & Module Boundaries
+## 2. Clean Architecture & Module Contracts
 
 ### 2.1 New Pure Headless Module: `src/download_handoff.py`
 
-Zero `tkinter`, zero `UnityPy`, zero `src.gui` imports. Owns all Stage 3 state calculations so every transition, badge, capability mapping, and `G-07` check is fast, deterministic, and unit-testable without a display server.
+Zero `tkinter`, zero `UnityPy`, zero `src.gui` imports. Owns all Stage 3 data models, `G-07` match validation, queue provenance/identity/reconciliation, badge computation, preview row generation, and the authoritative state reducer.
 
 ```python
 TargetSourceMode = Literal["filter", "queue"]
+QueueOrigin = Literal["explorer", "metadata"]
 QueueSourceOrigin = Literal["empty", "explorer", "metadata", "mixed"]
+AppliedFilterOrigin = Literal[
+    "default", "builtin", "saved", "exact_target", "manifest", "all_cdn", "manual"
+]
+HighlightedPresetKind = Literal["none", "delta", "cdb", "builtin", "saved", "all_cdn"]
 BadgeTone = Literal["muted", "info", "accent", "danger"]
 ```
 
-#### Data Structures & Pure Functions
+#### 1. `G-07` Validation & Queue Identity / Provenance
 
-1. **`is_cdb_or_sig_match(match: MetadataAssetMatch) -> bool`**
-   - Defense-in-depth `G-07` check: returns `True` if `match.kind.casefold() == "cdb"` or any of `match.asset_name`, `match.path`, `match.raw_path` ends with `.cdb` or `.sig` (case-insensitive).
-
-2. **`DownloadQueueSummary` (frozen dataclass) + `summarize_download_queue(items: Sequence[MetadataAssetMatch]) -> DownloadQueueSummary`**
-   - Rejects any item failing `is_cdb_or_sig_match()` or with `kind not in {"asset_bundle", "sound", "movie"}` by raising `ValueError` (`G-07`).
-   - Classifies provenance from existing `MetadataAssetMatch` fields (zero schema changes):
-     - Explorer item iff `"cdn_explorer"` in `match.matched_queries` or `"explorer_selection"` in `match.match_roles`.
-     - Otherwise Metadata item.
-   - Fields:
-     - `count: int`
-     - `total_bytes: int`
-     - `explorer_count: int`
-     - `metadata_count: int`
-     - `manifest_count: int` (unique `manifest_name` count)
-     - `by_kind: dict[str, int]` (`asset_bundle`, `sound`, `movie`)
-     - `sample_names: tuple[str, ...]` (first 3 basenames)
-     - `source_origin: QueueSourceOrigin` (`"empty"`, `"explorer"`, `"metadata"`, `"mixed"`)
-     - `source_badge: str`: `""`, `"From Explorer"`, `"From Metadata"`, or `"From Explorer & Metadata"`
-     - `capability_kind: PresetCapabilityKind`:
-       - Only `asset_bundle` -> `PresetCapabilityKind.ASSET_BUNDLE`
-       - Only `sound` -> `PresetCapabilityKind.SOUND`
-       - Only `movie` -> `PresetCapabilityKind.MOVIE`
-       - Mixed or empty -> `PresetCapabilityKind.CUSTOM`
-       - **NEVER** returns `CDB` or `DELTA`.
-   - Formatting helpers (concise, DPI-safe):
-     - `headline() -> str`: e.g. `"Download Queue (5) · 42.8 MiB"`
-     - `kind_breakdown() -> str`: e.g. `"3 Unity, 1 Audio, 1 Video"`
-     - `sample_summary(max_names: int = 2) -> str`: e.g. `"cutin_103601.usm, vo_cmn_103601.acb (+3 more)"`
-     - `action_summary_line() -> str`: e.g. `"Download Queue (5)  |  From Explorer  |  42.8 MiB  |  3 Unity, 1 Audio, 1 Video"`
-
-3. **`build_queue_preview_rows(items: Sequence[MetadataAssetMatch], output_dir: Path | str) -> list[tuple[str, str, str, str]]`**
-   - Rejects `.cdb`/`.sig` (`G-07`).
-   - Maps each queued `MetadataAssetMatch` into exact `preview_tree` columns `(kind_label, asset_name, resolved_local_path, formatted_size)`:
-     - `"asset_bundle"` -> `"AssetBundle (.unity3d)"`
-     - `"sound"` -> `"Audio (.acb/.awb)"`
-     - `"movie"` -> `"Video (.usm)"`
-     - `resolved_local_path` = `str(Path(output_dir) / match.path)` (preserving absolute `match.path` if already absolute).
-
-4. **`AdvancedFilterBadgeState` (frozen dataclass) + `compute_advanced_filter_badge(...) -> AdvancedFilterBadgeState`**
-   - Inputs:
-     - `manifest_filter: str`, `assetbundle_filter: str`, `file_filter: str`, `except_filter: str`
-     - `literal: bool`, `cdn_path_filter: str`
-     - `filters_valid: bool`, `validation_error: str = ""`
-     - `queue_mode_active: bool = False`
-     - `active_preset_kind: Literal["none", "builtin", "saved"] = "none"`
-     - `manual_modified: bool = False`
-   - Deterministic priority rules:
-     1. `not filters_valid` (and not `queue_mode_active`): `tone="danger"`, `is_active=True`, `badge_text="Invalid filter — click to inspect"`.
-     2. `queue_mode_active`: `tone="muted"`, `is_active=False`, `badge_text="Inactive while Download Queue is active"`.
-     3. Count active clauses: non-empty `manifest`, `assetbundle`, `file`, parsed exclude term count, non-`*` `cdn_path`, `literal=True`.
-     4. If zero clauses and `cdn_path == "*"` and `not literal`: `tone="muted"`, `is_active=False`, `badge_text="All CDN (*)"`.
-     5. If `manual_modified` or `active_preset_kind == "none"` or `exclude_count > 0` or `literal`: `tone="accent"`, `is_active=True`, concise summary e.g. `"Custom · a/ · 2 filters · Literal"` / `"Active · a/ · 2 filters · 1 excl."`.
-     6. If `active_preset_kind == "saved"`: `tone="info"`, `is_active=True`, e.g. `"Saved recipe · a/ · 2 filters"`.
-     7. If `active_preset_kind == "builtin"`: `tone="info"`, `is_active=True`, e.g. `"Preset · a/ · 2 filters"`.
-   - Helper `format_advanced_toggle_text(expanded: bool) -> str`: `"▾ Advanced Filters"` when expanded, `"▸ Advanced Filters"` when collapsed.
-
-5. **Pure Mode & Drawer Transition Helper: `resolve_download_mode_transition(event, *, current_mode, queue_count, advanced_expanded) -> DownloadModeTransition`**
-   - Pure transition table making every GUI event verifiable without Tk:
-
-| Trigger Event | Next `mode` | Next `advanced_expanded` | Queue Preserved? |
-|---|---|---|---|
-| `queue_added` (`queue_count > 0`) | `"queue"` | `False` (collapse to focus on Queue card) | Yes (accumulated & deduplicated) |
-| `queue_resumed` (`queue_count > 0`) | `"queue"` | `False` | Yes |
-| `queue_cleared` | `"filter"` | unchanged | Cleared (`0`) |
-| `queue_run_finished` (`remaining == 0`) | `"filter"` | unchanged | Cleared (`0`) |
-| `queue_run_finished` (`remaining > 0`, fail/cancel) | `"queue"` | `False` | **Retained** (retryable) |
-| `preset_selected` (Delta / CDB / Built-in / Saved) | `"filter"` | unchanged | **Parked** (never silently dropped!) |
-| `preset_applied` (Built-in / Saved) | `"filter"` | unchanged | Parked |
-| `preset_all_cdn_cleared` (`__CUSTOM__`) | `"filter"` | `True` (user wants custom filters) | Parked |
-| `exact_target_applied` / `manifest_sent` | `"filter"` | `True` (explicit "Edit Filters" action) | Parked |
-| `manual_filter_edit` | `"filter"` | unchanged (already open if user typed) | Parked |
-| `validation_error_on_action` | `"filter"` | `True` (reveal red error label!) | Unchanged |
-| `user_toggled_drawer` | unchanged | `not advanced_expanded` | Unchanged |
-
----
-
-### 2.2 Visual Layout & Wireframe (`src/gui.py` + `src/ui/download_right_panel.py`)
-
-#### A. Download Tab Overall Layout (Standard — Everyday Collapsed View)
-
-```text
-+----------------------------------+------------------------------------------------------+
-| Quick Target Presets             | [Active Target]                                      |
-| +------+-----------------------+ |  Story Dialogue Scripts (storydata -> .json)         |
-| | CDN  | Target Category       | |  [VERIFIED · 9,541 matching target(s) in 1 exact     |
-| +------+-----------------------+ |  manifest(s)] storydata2_assetmanifest. Preview...   |
-| |  Δ   | Delta Update — New... | |                                                      |
-| |  a/  | Master Data (CDB)     | |  [▸ Advanced Filters]     Preset · a/ · 2 filters    |
-| |  a/  | Story Dialogue ...    | |                                                      |
-| |  ... | ...                   | | [Filter by Bundle Content]                           |
-| +------+-----------------------+ |  Include bundles containing: [All supported     ▾]   |
-| [     Browse in Explorer…      ] |  [ ] Strict cache-only: skip bundles not indexed yet |
-| [ Save Preset… ][Delete Preset ] |                                                      |
-|                                  | [Download Options]                                   |
-|                                  |  Existing File Mode: [skip — Skip when size...  ▾]   |
-|                                  |  [x] Enable conversion after download                |
-|                                  |      [x] Images  [x] Storydata  [x] TextAssets       |
-|                                  |      [ ] Spine                                       |
-|                                  |  [ ] Flatten extracted output folders                |
-|                                  |  [ ] Prefix extracted filenames with bundle name     |
-+----------------------------------+------------------------------------------------------+
-| Targets  |  Path: a/  |  Manifest: ^storydata2_...  |  Bundle: ^storydata_\d+...        |
-| Preview: not generated for these filters  |  Content: All supported                     |
-|                                               [ Preview Targets ]  [ Start Download ]   |
-+-----------------------------------------------------------------------------------------+
-```
-
-#### B. Download Tab — Active Explorer Handoff View (`target_source_mode == "queue"`)
-
-```text
-+----------------------------------+------------------------------------------------------+
-| Quick Target Presets             | +--------------------------------------------------+ |
-| (no row selected; presets stay   | | [From Explorer]   Download Queue (5) · 42.8 MiB  | |
-|  clickable anytime — clicking a  | | 3 Unity, 1 Audio, 1 Video — cutin_103601.usm,    | |
-|  preset parks the queue safely)  | | vo_cmn_103601.acb (+3 more)                      | |
-|                                  | | Exact queued targets (all bundle content incl.). | |
-|                                  | | [ Return to Explorer ]           [ Clear Queue ] | |
-| [     Browse in Explorer…      ] | +--------------------------------------------------+ |
-| [ Save Preset… ][Delete Preset ] |                                                      |
-|                                  |  [▸ Advanced Filters]  Inactive while Queue active   |
-|                                  |                                                      |
-|                                  | [Download Options] (scoped to queue kinds: e.g.      |
-|                                  |  ASSET_BUNDLE / SOUND / MOVIE / CUSTOM conversions)  |
-|                                  |  Existing File Mode: [skip — Skip when size...  ▾]   |
-|                                  |  [x] Enable conversion after download                |
-|                                  |      [x] Images  [x] Storydata ... [x] Audio/Video   |
-|                                  |  [ ] Flatten  /  [ ] Prefix                          |
-+----------------------------------+------------------------------------------------------+
-| Download Queue (5)  |  From Explorer  |  42.8 MiB  |  3 Unity, 1 Audio, 1 Video         |
-| Preview: click Preview Queue to inspect exact paths  |  Exact queued targets            |
-|                                               [ Preview Queue ]  [ Download Queue (5) ] |
-+-----------------------------------------------------------------------------------------+
-```
-
-#### C. Parked Queue View (`target_source_mode == "filter"` with `queue_count > 0` in Standard Mode)
-
-When the user has 5 Explorer items queued and then clicks a standard built-in preset or edits `▸ Advanced Filters`:
-- The large `queue_card` collapses into a single-row compact **`queue_parked_bar`** at row 0 of `standard_panel`:
-  ```text
-  Paused: Download Queue (5) · 42.8 MiB (From Explorer)       [ Use Queue (5) ]  [ Clear ]
+- **`is_cdb_or_sig_path(raw_path: str, asset_name: str = "", path: str = "") -> bool`**
+  - Case-insensitively checks whether any of `raw_path`, `asset_name`, `path` ends with `.cdb` or `.sig`.
+- **`is_cdb_or_sig_match(match: MetadataAssetMatch) -> bool`**
+  - Returns `True` if `str(match.kind or "").strip().casefold() == "cdb"` OR `is_cdb_or_sig_path(getattr(match, "raw_path", ""), match.asset_name, match.path)`.
+- **`queue_item_identity(match: MetadataAssetMatch) -> tuple[str, str, str, str, str, str, str]`**
+  - Canonical 7-tuple dedup key including `raw_path` and `content_md5`:
+    ```python
+    (
+        match.manifest_name.casefold(),
+        match.path.replace("\\", "/").casefold(),
+        str(getattr(match, "raw_path", "") or "").replace("\\", "/").casefold(),
+        str(getattr(match, "content_md5", "") or "").casefold(),
+        str(match.hash or "").casefold(),
+        match.asset_name.casefold(),
+        match.kind.casefold(),
+    )
+    ```
+- **`queue_target_key(match: MetadataAssetMatch) -> tuple[str, str, str]`**
+  - Matches `Dataminer.download_cdn_assets()`'s exact `identity_by_item_id` / `satisfied_target_keys` format (`src/dataminer.py:1585-1597`):
+    ```python
+    raw_or_rel = str(getattr(match, "raw_path", "") or match.path or match.asset_name)
+    return (
+        match.kind.casefold(),
+        match.manifest_name.casefold(),
+        raw_or_rel.replace("\\", "/").casefold(),
+    )
+    ```
+- **`QueuedDownloadItem` (frozen dataclass):**
+  ```python
+  @dataclass(frozen=True)
+  class QueuedDownloadItem:
+      match: MetadataAssetMatch
+      origins: frozenset[QueueOrigin]
+      source_truth_version: int | None = None
   ```
-- Clicking **`Use Queue (5)`** immediately restores Queue Mode without losing a single file!
-- Clicking **`Delta Update`** or **`Master Data (CDB)`** hides `standard_panel` (including `queue_parked_bar`), keeping Delta & CDB 100% uncluttered and `G-07`-isolated; switching back to any standard preset reveals the parked bar again.
+  - **Provenance is NEVER parsed from `match.matched_queries` text** (prevents spoofing when a Metadata user searches the literal string `"cdn_explorer"`).
+- **`merge_queued_items(existing: Sequence[QueuedDownloadItem], incoming: Sequence[MetadataAssetMatch], *, origin: QueueOrigin, source_truth_version: int | None) -> tuple[list[QueuedDownloadItem], int]`**
+  - Rejects any incoming item failing `is_cdb_or_sig_match()` or with `kind not in {"asset_bundle", "sound", "movie"}` (`ValueError`, `G-07`).
+  - Deduplicates by `queue_item_identity(match)`:
+    - If already present: **merges `origins`** (`old.origins | {origin}`) and preserves existing `source_truth_version` (or fills it if previously `None`, updating if refreshed).
+    - If new: appends `QueuedDownloadItem(match=match, origins=frozenset({origin}), source_truth_version=source_truth_version)` and increments `added`.
+  - Returns `(merged_list, added_count)`.
 
-#### D. Expanded `▸ Advanced Filters` Drawer (`advanced_expanded == True`)
+#### 2. Queue Summary, TruthVersion Stale Check & Preview Rows
 
-```text
-  [▾ Advanced Filters]                                   Custom · a/ · 2 filters · 1 excl.
-  +--------------------------------------------------------------------------------------+
-  | Target Filters                                                                       |
-  | [x] RegEx                                            Valid filter (Regex; 1 excl.)   |
-  | [ a/ — Unity AssetBundles                                                        ▾ ] |
-  | Manifest Filter    [ ^storydata2_assetmanifest$                                    ] |
-  | AssetBundle Filter [ ^storydata_\d+\.unity3d$                                      ] |
-  | File Filter        [                                                               ] |
-  | ASSET MODE — AssetBundle Filter selects .unity3d files BEFORE download. File Filter  |
-  | selects Unity object names INSIDE each downloaded bundle... (describe_filter_scope)  |
-  +--------------------------------------------------------------------------------------+
-  | Exclude Download Targets                                                             |
-  | Skip names containing: [ thumb, dummy                                              ] |
-  +--------------------------------------------------------------------------------------+
+- **`DownloadQueueSummary` (frozen dataclass) + `summarize_download_queue(items: Sequence[QueuedDownloadItem], *, active_truth_version: int | None = None) -> DownloadQueueSummary`**
+  - Validates every item against `is_cdb_or_sig_match()` (`G-07`).
+  - Fields:
+    - `count: int`, `total_bytes: int`, `explorer_count: int`, `metadata_count: int`, `manifest_count: int`
+    - `by_kind: dict[str, int]` (`asset_bundle`, `sound`, `movie`)
+    - `sample_names: tuple[str, ...]` (first 3 basenames)
+    - `source_origin: QueueSourceOrigin` (`"empty"` | `"explorer"` | `"metadata"` | `"mixed"`)
+    - `source_badge: str`: `""`, `"From Explorer"`, `"From Metadata"`, or `"From Explorer & Metadata"`
+    - `capability_kind: PresetCapabilityKind`:
+      - Only `asset_bundle` -> `ASSET_BUNDLE`
+      - Only `sound` -> `SOUND`
+      - Only `movie` -> `MOVIE`
+      - Mixed or empty -> `CUSTOM`
+      - **NEVER** returns `CDB` or `DELTA`.
+    - `source_truth_versions: tuple[int, ...]` (sorted unique non-`None` versions present in queue)
+    - `truth_version_mismatch: bool`: `True` when `active_truth_version is not None` and any queued item has `source_truth_version is not None` and `source_truth_version != active_truth_version` (or when `len(source_truth_versions) > 1`).
+    - `truth_version_notice: str`: e.g. `"Queued for TruthVersion 10071800 — active TruthVersion is 10071900. Clear Queue or re-select in Explorer/Metadata before downloading."` (empty when matching).
+- **`build_queue_preview_rows(items: Sequence[QueuedDownloadItem], output_dir: Path | str) -> list[tuple[str, str, str, str]]`**
+  - Enforces `G-07` (`is_cdb_or_sig_match()` -> raises `ValueError`).
+  - Resolves every path strictly through **`src.path_safety.resolve_output_path(output_dir, rel_path)`**:
+    - Never uses naive `Path(output_dir) / match.path`.
+    - If `resolve_output_path` raises `ValueError` (e.g., `..` escape, absolute path, NUL, reserved Windows device name), formats `f"[path unavailable: {exc}]"` matching `_preview_display_rows()` (`src/gui.py:637-638`).
+  - Maps kinds: `"asset_bundle"` -> `"AssetBundle (.unity3d)"`, `"sound"` -> `"Audio (.acb/.awb)"`, `"movie"` -> `"Video (.usm)"`.
+
+#### 3. Per-Target Partial-Failure & Cancellation Reconciliation
+
+- **`QueueReconciliationResult` (frozen dataclass) + `reconcile_queue_after_run(current_queue: Sequence[QueuedDownloadItem], run_batch: Sequence[QueuedDownloadItem], summary: DatamineSummary) -> QueueReconciliationResult`**
+  - Mirrors Delta's exact failure-gate contract (`src/gui.py:8283-8331`):
+    - Failure gates checked: `summary.cancelled`, `summary.failed_downloads > 0`, `summary.failed_converts > 0`, `summary.content_scan_failures > 0`, `summary.asset_inventory_failures > 0`.
+    - `satisfied_keys = set(getattr(summary, "satisfied_target_keys", ()) or ())`
+    - `excluded_keys = set(getattr(summary, "excluded_target_keys", ()) or ())`
+    - `run_identities = {queue_item_identity(item.match) for item in run_batch}`
+    - **Case A — Clean full completion** (`not cancelled` AND all 4 failure counts == 0 AND `content_filtered_bundles == 0` AND `unknown_content_skipped == 0` AND no `excluded_keys`):
+      - Remove every item whose `queue_item_identity(item.match) in run_identities`.
+    - **Case B — Partial completion / cancellation / failure / content-excluded:**
+      - Remove **ONLY** items in `run_identities` whose `queue_target_key(item.match) in satisfied_keys` AND `not in excluded_keys`.
+      - If `satisfied_keys` is empty (cancelled before any target settled, or minimal mocked summary): retain all items in `run_batch` (fail-closed!).
+  - Returns `QueueReconciliationResult(remaining_items=..., resolved_count=..., retained_count=..., had_unresolved=...)`.
+  - Guarantee: If 8 of 10 Explorer targets succeed and 2 fail (or 3 finish before cancel), `Download Queue (2)` / `Download Queue (7)` accurately lists only the unresolved targets for immediate retry without re-downloading settled files or losing failed items.
+
+#### 4. Authoritative State Reducer (`DownloadTabState` + `DownloadTabEvent`)
+
+Single source of truth for the entire Download workspace right panel & action bar:
+
+```python
+@dataclass(frozen=True)
+class DownloadTabState:
+    mode: TargetSourceMode = "filter"
+    advanced_expanded: bool = False
+
+    # Highlighted row in preset_tree (single-click only — NEVER implies filters were applied)
+    highlighted_preset_index: int | None = None
+    highlighted_preset_kind: HighlightedPresetKind = "none"
+    highlighted_preset_label: str = ""
+    highlighted_preset_desc: str = ""
+
+    # Actually applied filter state (populated ONLY on startup default, double-click/Apply,
+    # saved recipe restore, exact target/manifest handoff, clear-all, or manual user edit)
+    applied_origin: AppliedFilterOrigin = "default"
+    applied_label: str = "Story Dialogue Scripts (storydata -> .json)"
+    applied_detail: str = (
+        "Default Unity story script filters active. Double-click any Quick Target Preset "
+        "to verify and apply its filters, or expand Advanced Filters."
+    )
+    applied_preset_index: int | None = None
+    applied_manual_modified: bool = False
 ```
 
+**Reducer `reduce_download_tab_state(state: DownloadTabState, event: DownloadTabEvent, *, queue_count: int) -> DownloadTabState`:**
+
+| Event `kind` | `mode` | `advanced_expanded` | Highlighted State | Applied State | Notes |
+|---|---|---|---|---|---|
+| `queue_added` (`queue_count > 0`, incl. `added == 0`) | `"queue"` | `False` | Cleared (`None`/`"none"`) | Unchanged | Activates Queue Mode even when re-sending already-queued items! |
+| `queue_resumed` (`queue_count > 0`) | `"queue"` | `False` | Cleared | Unchanged | Un-parks preserved queue. |
+| `queue_cleared` | `"filter"` | Unchanged | Unchanged | Unchanged | Returns cleanly to applied filters. |
+| `queue_run_finished` (`queue_count > 0`) | `"queue"` | `False` | Cleared | Unchanged | Retains Queue Mode for unresolved targets after partial fail/cancel. |
+| `queue_run_finished` (`queue_count == 0`) | `"filter"` | Unchanged | Unchanged | Unchanged | All queued targets resolved -> back to Filter Mode. |
+| `preset_highlighted` (**Delta or CDB**, `is_special=True`) | `"filter"` | Unchanged | Set to Delta / CDB | Unchanged (Delta/CDB panel renders own text; NEVER overwrites `applied_detail`!) | Parks any active queue safely; keeps `target_summary_box` immune to Delta/CDB text leakage! |
+| `preset_highlighted` (**Standard**: `builtin`/`saved`/`all_cdn`) | **Unchanged!** | Unchanged | Set to highlighted preset | **Unchanged!** | **Never parks an active queue** and **never labels unapplied preset as Active Target!** |
+| `preset_applied` (`builtin` verified) | `"filter"` | Unchanged | Matches applied | `applied_origin="builtin"`, label & verified summary set, `applied_manual_modified=False` | Parks queue only when user explicitly **applies** (double-click or inline `Apply Preset`). |
+| `preset_applied` (`saved` restored) | `"filter"` | Unchanged | Matches applied | `applied_origin="saved"`, saved recipe name & summary set, `applied_manual_modified=False` | Parks queue only on explicit apply. |
+| `preset_all_cdn_cleared` (`__CUSTOM__` applied) | `"filter"` | `True` | Cleared | `applied_origin="all_cdn"`, `applied_label="All CDN Targets (*)"`, `applied_manual_modified=False` | Opens `▸ Advanced Filters` for manual filtering. |
+| `exact_target_applied` / `manifest_sent` | `"filter"` | `True` | Cleared | `applied_origin="exact_target"` or `"manifest"`, exact source summary, `applied_manual_modified=False` | Opens `▸ Advanced Filters` (explicit "Edit Filters"). |
+| `manual_filter_edit` (from manifest/bundle/file/except/literal/cdn user edit) | `"filter"` | Unchanged | Cleared | `applied_origin="manual"`, `applied_label="Manual Filters"`, `applied_manual_modified=True` | Never triggered by programmatic writes or `_validate_filters_live()`. |
+| `validation_error_on_action` | `"filter"` | `True` | Unchanged | Unchanged | Auto-expands drawer so red `filter_status_label` is immediately visible. |
+| `drawer_toggled` | Unchanged | `not state.advanced_expanded` (only when `mode == "filter"`) | Unchanged | Unchanged | No-op when `mode == "queue"` (`advanced_toggle_bar` is hidden). |
+
+#### 5. `compute_advanced_filter_badge()` (Applied & Sanitized State, Fixed Saved-Recipe Priority)
+
+Takes the **effective sanitized filters** (`mf, bf, ff, literal, cdn_path, except_filter`) + `filters_valid` + `state.applied_origin` + `state.applied_manual_modified` (NEVER the unapplied highlighted preset!).
+
+**Strict Priority Order:**
+1. `not filters_valid`: `tone="danger"`, `is_active=True`, `badge_text="Invalid filter — click to inspect"`.
+2. Count active filter terms (`active_boxes = sum(bool(x) for x in (mf, bf, ff))`, `excl = len(parse_exclude_terms(except_filter))`).
+3. `state.applied_origin == "saved"` and `not state.applied_manual_modified`:
+   - `tone="info"`, `is_active=True`
+   - `badge_text = _fmt_badge("Saved recipe", cdn_path, active_boxes, excl, literal)` -> preserves `"Saved recipe"` even when the saved recipe uses `except_filter` or `literal=True`!
+4. `state.applied_origin == "builtin"` and `not state.applied_manual_modified`:
+   - `tone="info"`, `is_active=True`
+   - `badge_text = _fmt_badge("Preset", cdn_path, active_boxes, excl, literal)`
+5. `state.applied_origin in {"exact_target", "manifest"}` and `not state.applied_manual_modified`:
+   - `tone="info"`, `is_active=True`
+   - `badge_text = _fmt_badge("Exact target" if origin == "exact_target" else "Manifest", cdn_path, active_boxes, excl, literal)`
+6. `active_boxes == 0 and excl == 0 and cdn_path == "*" and not literal`:
+   - `tone="muted"`, `is_active=False`, `badge_text="All CDN (*)"`
+7. Otherwise (`manual` / `default` / modified):
+   - `tone="accent"`, `is_active=True`
+   - `badge_text = _fmt_badge("Custom", cdn_path, active_boxes, excl, literal)`
+
 ---
 
-## 3. UX Alternatives & Architecture Trade-Offs
+## 3. WCAG AA Contrast Palette for Badges (`>= 4.5:1` Verified)
 
-| Decision | Recommended Design | Alternative Considered | Why Recommended Wins |
+`COLORS["accent"]` (`#9474C8`, 3.52:1 on `#FFFFFF`) and `COLORS["gold"]` (`#D7B45D`, 1.99:1 on `#FFFFFF`) are **never used for small text**. Every badge tone uses a WCAG AA/AAA-verified `(fg, bg)` pair built from existing palette tokens (`src/gui.py:440-459`), enforced by an automated relative-luminance contrast test:
+
+| Tone / Badge | Foreground (`fg`) | Background (`bg`) | Contrast Ratio | Usage |
+|---|---|---|---|---|
+| `muted` | `#59506B` (darkened muted) | `#EEE9F7` (`surface_alt`) | **6.57:1** (AA/AAA) | `All CDN (*)` |
+| `info` | `#39334F` (`navy`) | `#E5DDF4` (`accent_soft`) | **9.24:1** (AAA) | `Preset · ...`, `Saved recipe · ...`, `From Metadata` |
+| `accent` | `#29243A` (`text`) | `#E6EFFA` (ice-blue tint) | **12.50:1** (AAA) | `From Explorer` source pill, `From Explorer & Metadata` |
+| `custom` (`accent` filter badge) | `#39334F` (`navy`) | `#F4ECDC` (warm Delta tint) | **10.48:1** (AAA) | `Custom · a/ · 2 filters · Literal` |
+| `danger` | `#A33F58` (`danger_hover`) | `#FDEEEF` (soft rose tint) | **5.66:1** (AA) | `Invalid filter`, TruthVersion mismatch warning |
+
+---
+
+## 4. `G-07` Hardening in `Dataminer.download_cdn_assets()` (`src/dataminer.py`)
+
+Audit of all 4 live callers (`src/gui.py:5591`, `5999`, `6254`, `8259`):
+- Unity Inspector (`5591`), Metadata CDN search (`5999`), Download Queue (`6254`), and Delta Update (`8259` — confirmed `src/delta_update.py` has zero `.cdb`/`.sig` targets).
+- Stage A CDB acquisition uses `Dataminer.datamine()`, NEVER `download_cdn_assets()`.
+
+**Exact `src/dataminer.py` changes inside `download_cdn_assets()`:**
+1. **Pre-network fail-closed gate (right after `if not matches:` at line 1438):**
+   ```python
+   for match in matches:
+       if is_cdb_or_sig_match(match):
+           raise ValueError(
+               f"Refusing to download Master Data CDB/signature target '{match.asset_name}' "
+               "through standard CDN queue (G-07 isolation). Use the Master Data (CDB) panel."
+           )
+   ```
+   Stops forged `MetadataAssetMatch(kind="asset_bundle", asset_name="masterdata_master_0003.cdb", ...)` before a single HTTP/manifest call runs.
+2. **Post-manifest fail-closed gate (at line 1566, right next to `expected_class` check):**
+   ```python
+   if isinstance(item, CdbFile) or is_cdb_or_sig_path(
+       str(getattr(item, "raw_path", "") or ""),
+       str(getattr(item, "name", "") or ""),
+       str(getattr(item, "path", "") or ""),
+   ):
+       _emit_unmatched_failed(match)
+       raise ValueError(
+           f"Refusing to route Master Data CDB/signature manifest entry '{getattr(item, 'name', '')}' "
+           "into Unity/media pipeline (G-07 isolation)."
+       )
+   ```
+3. **Generalize reload error & log wording (`src/dataminer.py:1512-1524, 1561-1564, 1693`):**
+   - `"Reload the metadata CDN search and try again."` -> `"Refresh CDN Explorer or Metadata search for the active TruthVersion and try again."`
+   - `"No files were queued. Refresh the metadata CDN search and retry."` -> `"No files were queued. Refresh CDN Explorer or Metadata search for the active TruthVersion and retry."`
+   - `"[METADATA CDN] Downloading ..."` -> `"[EXACT CDN QUEUE] Downloading ..."`
+
+---
+
+## 5. Detailed UI & Wiring Specification
+
+### 5.1 `src/ui/download_right_panel.py` (Pure `grid()`, Zero `src/gui.py` Imports, Zero Reparenting)
+
+1. **Widget Construction Order inside `standard_panel` (pure `grid()`, parent-before-child):**
+   - `row 0`: `queue_card` (`ttk.Frame`, `grid_remove()` initially) AND `queue_parked_bar` (`ttk.Frame`, `grid_remove()` initially) — mutually exclusive; never both mapped at once.
+     - `queue_card`:
+       - Row 0: `queue_source_badge_label` (`tk.Label`, WCAG pill) + `queue_headline_label` (`"Download Queue (N) · 42.8 MiB"`)
+       - Row 1: `queue_detail_label` (kind breakdown + sample names + truthful all-bundle-content note when `by_kind["asset_bundle"] > 0`)
+       - Row 2: `queue_version_warn_label` (`tk.Label`, danger WCAG style, `grid_remove()` unless `summary.truth_version_mismatch` is `True`)
+       - Row 3: action row (`btn_queue_return` dynamically `"Return to Explorer"` when `explorer_count > 0` else `"Return to Metadata"`, + `btn_queue_clear` `"Clear Queue"`)
+     - `queue_parked_bar`:
+       - Col 0 (`weight=1`): `queue_parked_label` (`"Paused: Download Queue (N) · 42.8 MiB (From Explorer)"`)
+       - Col 1: `btn_queue_resume` (`"Use Queue (N)"`)
+       - Col 2: `btn_queue_parked_clear` (`"Clear"`)
+   - `row 1`: `target_summary_box` (`ttk.LabelFrame`, text=`"Active Target"`) — mapped ONLY when `mode == "filter"`:
+     - Row 0: `target_summary_title_label` (`applied_label`)
+     - Row 1: `target_summary_desc_label` (`applied_detail` — NEVER fed Delta/CDB descriptions!)
+     - Row 2: `selected_preset_notice_frame` (`grid_remove()` unless a **different** standard preset is highlighted without being applied):
+       - Col 0 (`weight=1`): `selected_preset_notice_label` (`"Selected (not applied): <label>"`)
+       - Col 1: `btn_apply_selected_preset` (`"Apply Preset"`, calls `on_apply_selected_preset`)
+   - `row 2`: `advanced_toggle_bar` (`ttk.Frame`) — **HIDDEN (`grid_remove()`) whenever `queue_mode_active=True`!**
+     - Col 0: `btn_advanced_toggle` (`"▸ Advanced Filters"` / `"▾ Advanced Filters"`, calls `on_toggle_advanced`)
+     - Col 1 (`weight=1`, `sticky="e"`): `advanced_badge_label` (`tk.Label`, WCAG pill from `AdvancedFilterBadgeState`)
+   - `row 3`: **`advanced_drawer_frame` (`ttk.Frame(standard_panel)`) constructed BEFORE its children** (`grid_remove()` initially, zero Tk reparenting!):
+     - `filter_box = ttk.LabelFrame(advanced_drawer_frame, text="Target Filters", ...)` at `row=0`:
+       - Existing `filter_header` (`regex_check` + `filter_status_label`), `cdn_path_combo`, `manifest_filter`, `bundle_filter`, `file_filter`
+       - Row 5 (`columnspan=2`): `filter_scope_label` (`ttk.Label`, `textvariable=filter_scope_var`, `style="Muted.TLabel"`, wrapped dynamically) — visibly exposes `describe_filter_scope()`!
+     - `except_box = ttk.LabelFrame(advanced_drawer_frame, text="Exclude Download Targets", ...)` at `row=1`:
+       - Bound to dedicated `on_except_filter_edit` callback (NOT `on_validate_filters`!).
+2. **Default Initial Filter Values:**
+   - `manifest_filter_var = tk.StringVar(value=r"^storydata2_assetmanifest$")`
+   - `bundle_filter_var = tk.StringVar(value=r"^storydata_\d+\.unity3d$")`
+   - `initial_filter_scope = describe_filter_scope(r"^storydata2_assetmanifest$", "a/")`
+3. **Combo DPI Safety & Dynamic Wraplengths:**
+   - `asset_content_profile_combo` nominal `width=24` (with `sticky="ew"`, `columnconfigure(1, weight=1)`).
+   - `update_wraplengths(available_width: int)` updates ALL wrapped labels (`queue_headline_label`, `queue_detail_label`, `queue_version_warn_label`, `queue_parked_label`, `target_summary_title_label`, `target_summary_desc_label`, `selected_preset_notice_label`, `filter_scope_label`, plus existing Delta/CDB/flatten labels).
+4. **Explicit Tooltips (100% Wave 5A Audit Coverage):**
+   - Call `bind_tooltip(...)` explicitly on `btn_queue_return`, `btn_queue_clear`, `btn_queue_resume`, `btn_queue_parked_clear`, `btn_apply_selected_preset`, `btn_advanced_toggle`, and `advanced_badge_label` — zero generic/banned phrases.
+
+### 5.2 `src/gui.py` Single-Renderer Wiring, Focus Rescue & DPI Plumbing
+
+1. **Left Pane (`_build_tab_download`):**
+   - Add `self.btn_browse_explorer = ttk.Button(left, text="Browse in Explorer…", command=self._open_explorer_tab)` at `row=1, column=0, columnspan=2, sticky="ew", pady=(5, 0)`; move `preset_actions` to `row=2`.
+   - `_open_explorer_tab()`: busy-guarded, calls `self.notebook.select(self.explorer_tab)`, and schedules focus via **`self.root.after_idle(_focus_explorer_control)`** (checks `winfo_exists()` and active tab, then focuses `search_entry` if `model is not None` else `btn_load_manifests`; zero surprise network I/O).
+2. **Persistent Bottom `action_bar` (Zero Ghost Widgets, Dynamic `<Configure>` Wraplengths):**
+   - **Remove `self.btn_metadata_queue` and `self.btn_clear_metadata_queue` completely** (zero unmapped ghost widgets!).
+   - Keep only `self.btn_preview` (`row=0, column=0`) and `self.btn_download` (`row=0, column=1`) in `action_buttons`.
+   - Bind `<Configure>` on **BOTH** `action_bar` and `action_buttons` to recompute `wraplength = max(200, action_bar.winfo_width() - action_buttons.winfo_reqwidth() - 36)` on `action_target_summary_label` and `action_preview_summary_label`.
+   - Dynamic tooltip providers on `btn_preview` and `btn_download` handle CDB, Queue Mode (`From Explorer` / `From Metadata`), and Standard Filter Mode accurately.
+3. **Inner Viewport Width Measurement (`_sync_right_filter_scroll` / `_resize_right_filter_content`):**
+   - Measure inner width as `max(1, right_canvas.winfo_width())` (since `right_canvas` sits in column 0 next to `right_scroll` in column 1, `right_canvas.winfo_width()` automatically shrinks when `right_scroll` maps!); trigger `panel.update_wraplengths(inner_width)` whenever `right_scroll` maps or unmaps inside `_sync_right_filter_scroll`!
+4. **Authoritative Projection `_render_download_workspace()`:**
+   - Single method invoked by `_dispatch_download_event()` and `_set_busy(False)`:
+     1. Compute `queue_summary = summarize_download_queue(self._queued_download_items, active_truth_version=self._resolve_active_truth_version_int())`.
+     2. Compute `active_profile = self._active_capability_profile(queue_summary=queue_summary)` (returns Delta/CDB if special preset highlighted/override; returns `capability_profile_for_kind(queue_summary.capability_kind)` if `queue_mode_active`; else highlighted/applied standard capability).
+     3. Compute `queue_mode_active = (self._download_state.mode == "queue" and queue_summary.count > 0 and active_profile.panel_mode == "standard")`.
+     4. Call `panel.apply_capability(active_profile, queue_mode_active=queue_mode_active)` (hides `content_box`, `target_summary_box`, `advanced_toggle_bar`, and `advanced_drawer_frame` while `queue_mode_active=True`).
+     5. Call `panel.update_queue_strip(queue_summary, mode="queue" if queue_mode_active else "filter")`.
+     6. When `not queue_mode_active and active_profile.panel_mode == "standard"`:
+        - Render `target_summary_box` from `self._download_state.applied_label` / `applied_detail` + optional `selected_preset_notice_frame` (`Apply Preset` button) when a different standard preset is highlighted.
+        - Sync `panel.set_advanced_expanded(self._download_state.advanced_expanded, notify=False)`.
+        - Run pure `filters_valid = self._validate_filters_live()` and feed **effective sanitized filters** + `applied_origin` + `applied_manual_modified` to `compute_advanced_filter_badge()` -> `panel.update_advanced_badge(...)`.
+     7. Update `btn_preview` (`"Preview Queue"` vs `"Preview Targets"` / hidden in Delta) and `btn_download` (`f"Download Queue ({queue_summary.count})"` vs `"Download / Update Raw CDB"` vs `"Start Download"` / hidden in Delta).
+     8. Update `_update_download_action_summary(queue_summary=queue_summary, queue_mode_active=queue_mode_active)` with its **dedicated Queue Mode branch** BEFORE any filter-staleness check!
+     9. **Scroll-to-top reset** whenever `(active_profile.panel_mode, active_profile.kind, queue_mode_active)` changes -> `right_canvas.yview_moveto(0.0)`.
+     10. **Ancestor `winfo_manager()` focus rescue** (`_move_focus_from_unmapped_widget`) + `_schedule_download_panel_refresh()`.
+5. **Ancestor `winfo_manager()` Focus Rescue:**
+   - Helper `_is_widget_effectively_visible(widget, stop_at)` walks `widget` up to `stop_at` (`root` / `notebook`), returning `False` immediately if `not widget.winfo_exists()`, `not widget.winfo_ismapped()`, or any intermediate frame has `ancestor.winfo_manager() == ""`.
+   - Candidate focus targets checked in order:
+     - `delta`: `[panel.delta_include_media_check, panel.btn_run_delta]`
+     - `cdb`: `[panel.cdb_mode_combo, panel.btn_cdb_local_run]`
+     - `standard` + `queue_mode_active`: `[panel.btn_queue_return, panel.btn_queue_clear, self.btn_download]`
+     - `standard` + `filter`: `[panel.btn_apply_selected_preset, panel.btn_advanced_toggle, panel.manifest_filter_entry, panel.cdn_path_combo]`
+     - Fallback: `[self.btn_browse_explorer, self.preset_tree]`
+6. **Settings `TruthVersion` & `output_dir` Change Hooks (`_save_settings_from_tab`, `_reset_settings_to_default`, `_handle_ui_event("version", ...)`):**
+   - If `output_dir` changed: bump `_preview_render_generation += 1`, clear `_last_queue_preview_sig = None`, clear `_last_preview = None`, clear `preview_tree`, and call `_render_download_workspace()`.
+   - If `TruthVersion` changed and `self._queued_download_items` is non-empty: bump `_preview_render_generation += 1`, clear `_last_queue_preview_sig = None`, clear `preview_tree`, and call `_render_download_workspace()` so `queue_version_warn_label` immediately warns of the exact version mismatch!
+7. **Programmatic Filter Trace Suppression & Dedicated Callbacks:**
+   - Context manager `self._suppressing_filter_traces()` sets `self._suppress_filter_var_traces = True` (and keeps `self._applying_preset = True` for compatibility) around every programmatic filter write.
+   - `_on_manual_filter_edit()` (manifest, bundle, file, `literal_search_var`, `cdn_path_combo`) and `_on_except_filter_edit()` (`except_filter_var`) both return immediately when `self._suppress_filter_var_traces` is `True`; otherwise dispatch `DownloadTabEvent(kind="manual_filter_edit")` -> `_render_download_workspace()`.
+   - `_validate_filters_live()` is strictly pure: compiles effective filters, updates `filter_status_label`, returns `bool` — ZERO mode transitions!
+8. **Backward-Compatible Internal Attribute Bridge:**
+   - Keep `self._queued_download_items: list[QueuedDownloadItem]` as authoritative storage and expose `@property def _metadata_download_queue(self) -> list[MetadataAssetMatch]` (with setter wrapping bare `MetadataAssetMatch` lists into `QueuedDownloadItem(match, frozenset({"metadata"}), None)` so legacy test fixtures setting `app._metadata_download_queue = []` keep working effortlessly!).
+9. **`QUICK_GUIDE_SECTIONS` Update (`src/gui.py:300-360`):**
+   - Section 1: mention `Browse in Explorer…` in the Download tab and the explicit `From Explorer` Download Queue (`Preview Queue`, `Download Queue (N)`, `Return to Explorer`, `Clear Queue`).
+   - Section 7: mention expanding `Advanced Filters` to edit CDN Path, RegEx/Literal filters, and Exclude keywords with live badge & filter-scope hint.
+   - Preserve exact 8 sections / 16 labels, strict `15/15` 1:1 backticks (ONLY `DELTA_PRESET["label"]` and the 14 `PRESETS[i]["label"]`), English-only.
+
+---
+
+## 6. Edge-Case Verification Matrix
+
+| # | Scenario | Expected Tempered Behavior | Automated Test |
 |---|---|---|---|
-| **1. Single-file (`1`) vs Multi-file (`N`) Explorer handoff** | **Option 1A (Unified Queue):** Both `single_standard` and `multi_standard` route into `Download Queue (N)` with `From Explorer` provenance. `_apply_exact_download_target()` remains for Manifest Browser / Metadata single-target regex edits. | **Option 1B:** Keep `single_standard` on `_apply_exact_download_target()`. | Eliminates split-brain behavior between 1 file and 2 files; returning to Explorer to pick a 2nd file *accumulates* into Queue (2) instead of overwriting file #1; avoids dumping `^(?:...\.unity3d)$` regexes into collapsed Advanced fields. |
-| **2. `Browse in Explorer…` entry point placement** | **Option 2A (Left Pane Row 1 + Queue Strip `Return to Explorer`):** Always visible in `Quick Target Presets` panel (above `Save Preset…` / `Delete Preset`), plus contextual `Return to Explorer` inside the Queue card. | **Option 2B:** Banner inside `standard_panel` only. | Kyouka defaults to row `0` (`Delta Update`) at launch; Left-Pane placement makes Explorer discoverable immediately on startup regardless of whether Delta, CDB, or Standard is selected, without duplicating buttons inside the right pane. |
-| **3. Queue vs Filter action buttons** | **Option 3A (Mode-Driven Primary CTA):** Primary `btn_preview` & `btn_download` dynamically become `Preview Queue` & `Download Queue (N)` in `"queue"` mode; hide `btn_metadata_queue` / `btn_clear_metadata_queue` via `grid_remove()` (keeping attributes synced). Parked queue surfaces in `queue_parked_bar`. | **Option 3B:** Keep permanent 4-button action bar (`Preview`, `Start Download`, `Download Queue (N)`, `Clear`). | Fixes the dangerous R3 trap where clicking primary blue `Start Download` downloads stale filters instead of Explorer picks; shrinks bottom action bar from 4 cramped buttons to 2 crisp buttons for `980x680` @ 150% DPI safety. |
-| **4. Bundle Content box in Queue Mode** | Hide `content_box` in active `"queue"` mode and state truthfully inside `queue_card`: `"All supported bundle content is included for exact queued targets."` | Leave `content_box` visible and editable during Queue mode. | `Dataminer.download_cdn_assets()` defaults to `BundleContentProfile.ALL.value` so explicit exact selections are never silently dropped; showing an editable dropdown that is ignored would mislead users. |
-| **5. `Save Preset…` while in Queue Mode** | Show clear `messagebox.showinfo` explaining that exact Explorer/Metadata queues are one-off file lists and inviting the user to switch to a preset or `▸ Advanced Filters` to save a reusable recipe. | Silently save whatever stale filters sit inside collapsed `▸ Advanced Filters`. | Prevents users from thinking they saved their Kyouka Explorer selection when they actually saved stale `storydata` regexes! |
+| 1 | Single-click a standard preset while Queue Mode is active | Highlights preset row only; **does NOT park active Queue**; `Download Queue (N)` & `Preview Queue` stay active. | `test_download_handoff.py`, `test_preset_capabilities_and_ui.py` |
+| 2 | Single-click a standard preset in Filter Mode (without applying) | Applied filters & badge stay truthful (no fake `"Preset"` label!); `target_summary_box` shows `"Selected (not applied): <label>"` + inline **`Apply Preset`** button. | `test_download_handoff.py`, `test_preset_capabilities_and_ui.py` |
+| 3 | Double-click / click `Apply Preset` on a Saved recipe with `except_filter` & `literal=True` | Parks any queue; badge reads **`Saved recipe · ... · 1 excl. · Literal`** (NOT `"Custom"`!). | `test_download_handoff.py` |
+| 4 | Single-click **Delta Update** or **Master Data (CDB)** while Queue Mode is active | Switches immediately to Delta/CDB panel; parks queue non-destructively; Delta/CDB descriptions NEVER leak into `target_summary_box` when switching back! | `test_preset_capabilities_and_ui.py` |
+| 5 | Explorer sends **1** file -> return to Explorer -> send **2nd** file -> re-send same 2 files (`added == 0`) | Accumulates `1 -> 2` cleanly; re-sending (`added == 0`) still activates Queue Mode & un-parks if parked; never overwrites hidden filters. | `test_download_handoff.py`, `test_explorer_tab.py`, `test_gui_settings_and_presets.py` |
+| 6 | Metadata search for literal text `"cdn_explorer"` queued to Download | `QueuedDownloadItem.origins == frozenset({"metadata"})` -> badge says **`From Metadata`** (cannot spoof `From Explorer`!). Adding same item from Explorer merges origins -> **`From Explorer & Metadata`**. | `test_download_handoff.py` |
+| 7 | Queue run with partial failure (3 of 5 settled in `satisfied_target_keys`, 2 failed) or cancel | `_set_busy(False)` does NOT clobber Queue Mode; `_done()` reconciles per target -> `Download Queue (2)` stays active in Queue Mode with exact 2 unresolved targets retryable! | `test_download_handoff.py`, `test_gui_settings_and_presets.py` |
+| 8 | `Preview Queue` clicked -> then user toggles mode, adds/clears item, or changes `output_dir` | Queue preview uses batched `_populate_preview_tree()` + `resolve_output_path()`; `_update_download_action_summary()` preserves valid queue preview without filter-staleness wipe; any queue/mode/`output_dir` mutation bumps `_preview_render_generation` and clears stale rows. | `test_download_handoff.py`, `test_gui_settings_and_presets.py` |
+| 9 | Settings changes `TruthVersion` while items are queued | `DownloadQueueSummary.truth_version_mismatch == True`; danger warning banner appears in `queue_card`; `Preview Queue` cleared; `Download Queue (N)` warns explicitly before running. | `test_download_handoff.py`, `test_gui_settings_and_presets.py` |
+| 10 | Forged `.cdb`/`.sig` passed to `Dataminer.download_cdn_assets()` with `kind="asset_bundle"` | Rejected fail-closed BEFORE any manifest fetch AND at post-manifest gate (`ValueError`, `G-07`); Delta and Stage A CDB unaffected. | `test_download_handoff.py`, `test_cdb_acquisition.py` |
+| 11 | Invalid regex in collapsed `▸ Advanced Filters`, user clicks `Preview Targets` / `Start Download` | Reducer dispatches `validation_error_on_action` -> auto-expands drawer; `_validate_filters_live()` stays pure; badge shows WCAG-passing danger style. | `test_gui_settings_and_presets.py` |
+| 12 | Collapse drawer / clear queue while focus is inside drawer or queue button | Ancestor `winfo_manager()` focus rescue moves focus immediately on the same tick to a visible control; scroll resets to top on `queue_mode_active` toggle. | `test_preset_capabilities_and_ui.py` |
+| 13 | Real Tk `980x680` @ 150% DPI (`tk scaling 2.0`) across all states | Zero clipping on `action_bar` (`btn_download.winfo_x() + winfo_width() <= 980`), `reqwidth <= 980`, `advanced_toggle_bar` hidden in Queue Mode, all WCAG contrast >= 4.5:1, 100% Wave 5A explicit tooltip compliance. | `test_preset_capabilities_and_ui.py` |
 
 ---
 
-## 4. Detailed Component Changes
+## 7. File & Test Impact Inventory
 
-### 4.1 `src/ui/download_right_panel.py` (Pure `grid()`, Zero `src/gui.py` Imports)
-
-1. **Extend `build_download_right_panel(...)` parameters (all new callbacks optional with safe defaults for backward compatibility with existing tests):**
-   - `preset_desc_var: tk.StringVar | None = None` (if omitted, creates an internal `tk.StringVar(value="")` and exposes it on `widgets.target_summary_desc_var`)
-   - `on_return_to_explorer: Callable[[], None] | None = None`
-   - `on_return_to_metadata: Callable[[], None] | None = None`
-   - `on_clear_queue: Callable[[], None] | None = None`
-   - `on_resume_queue: Callable[[], None] | None = None`
-   - `on_drawer_toggled: Callable[[bool], None] | None = None`
-
-2. **New `DownloadRightPanelWidgets` fields & methods:**
-   - **Queue Card (`queue_card`, `standard_panel` row 0, initially `grid_remove()`):**
-     - `queue_source_badge_label` (`tk.Label`, accent pill tint using `colors["surface_alt"]` / `colors["accent"]`)
-     - `queue_headline_var` / `queue_headline_label` (`"Download Queue (N) · 42.8 MiB"`)
-     - `queue_detail_var` / `queue_detail_label` (breakdown + sample filenames + truthful all-content note when Unity bundles are present)
-     - `btn_queue_return_explorer` (`ttk.Button`, dynamically labeled `"Return to Explorer"` when `explorer_count > 0` else `"Return to Metadata"`, dispatching to `on_return_to_explorer` or `on_return_to_metadata`)
-     - `btn_queue_clear` (`ttk.Button`, `"Clear Queue"`, calls `on_clear_queue`)
-   - **Parked Queue Strip (`queue_parked_bar`, `standard_panel` row 0 alternate, initially `grid_remove()`):**
-     - `queue_parked_var` / `queue_parked_label` (`"Paused: Download Queue (N) · 42.8 MiB (From Explorer)"`)
-     - `btn_queue_resume` (`ttk.Button`, `"Use Queue (N)"`, calls `on_resume_queue`)
-     - `btn_queue_parked_clear` (`ttk.Button`, `"Clear"`, calls `on_clear_queue`)
-   - **Active Target Summary Card (`target_summary_box`, `standard_panel` row 1):**
-     - `target_summary_title_var` / `target_summary_title_label` (`style="Section.TLabel"`, e.g. preset label or `"Manual Filter Targets"`)
-     - `target_summary_desc_var` / `target_summary_desc_label` (bound to `preset_desc_var`, `style="Muted.TLabel"`, dynamic wraplength)
-   - **Advanced Toggle Bar (`advanced_toggle_bar`, `standard_panel` row 2):**
-     - `btn_advanced_toggle` (`ttk.Button`, `"▸ Advanced Filters"`, calls `widgets.toggle_advanced_drawer()`)
-     - `advanced_badge_var` / `advanced_badge_label` (`tk.Label`, color-coded by `AdvancedFilterBadgeState.tone`: `muted`, `info` -> `colors["navy"]`, `accent` -> `colors["accent"]` / `colors["gold"]`, `danger` -> `colors["danger"]`)
-   - **Advanced Drawer (`advanced_drawer_frame`, `standard_panel` row 3, initially `grid_remove()`):**
-     - Contains existing `filter_box` (row 0) and `except_box` (row 1) as direct children.
-     - Inside `filter_box` row 5 (`column=0, columnspan=2, sticky="ew"`): new `filter_scope_label` (`ttk.Label`, `textvariable=filter_scope_var`, `style="Muted.TLabel"`, dynamic wraplength) so `describe_filter_scope()` is visibly rendered whenever power users expand `▸ Advanced Filters`.
-   - **Methods:**
-     - `is_advanced_expanded() -> bool`
-     - `set_advanced_expanded(expanded: bool, *, notify: bool = True) -> None`: grids/ungrids `advanced_drawer_frame`, updates `btn_advanced_toggle` text (`▸` / `▾`), invokes `on_drawer_toggled(expanded)` when `notify=True`.
-     - `toggle_advanced_drawer() -> bool`: flips state and calls `set_advanced_expanded(...)`.
-     - `update_advanced_badge(state: AdvancedFilterBadgeState) -> None`: updates text and tone foreground safely.
-     - `update_queue_strip(summary: DownloadQueueSummary | None, *, mode: TargetSourceMode) -> None`: shows `queue_card` when `mode == "queue"` and `summary.count > 0`, shows `queue_parked_bar` when `mode == "filter"` and `summary.count > 0`, hides both when empty; toggles `target_summary_box` inversely with active `queue_card`.
-     - `apply_capability(profile: CapabilityProfile, *, queue_mode_active: bool = False) -> None`:
-       - Preserves 100% of existing `delta`, `cdb`, and `standard` child toggling (`bundle_filter_entry`, `file_filter_entry`, `except_box`, `content_box`, `run_box`, `quick_conv_checks_by_field`, flatten/prefix).
-       - In `standard` mode with `queue_mode_active=True`: hides `content_box` (truthful all-content queue contract) and `target_summary_box`; keeps `run_box` with queue-appropriate conversion checkboxes (`ASSET_BUNDLE`/`SOUND`/`MOVIE`/`CUSTOM`) and flatten/prefix visible.
-       - Never forces `advanced_drawer_frame` open during `apply_capability()`.
-   - **Default initial filter values:** Update `manifest_filter_var` to `r"^storydata2_assetmanifest$"` and `bundle_filter_var` to `r"^storydata_\d+\.unity3d$"` (matching Stage 2 `PRESETS[1]`).
-   - **DPI / Wraplength:** Add `queue_headline_label`, `queue_detail_label`, `queue_parked_label`, `target_summary_title_label`, `target_summary_desc_label`, and `filter_scope_label` to `update_wraplengths()`. Reduce `asset_content_profile_combo` nominal `width` from `38` -> `24` (retaining `sticky="ew"`, `weight=1` so it stretches identically at wide widths while preventing 150%-DPI horizontal push).
-   - **Tooltips:** Explicit `bind_tooltip(...)` on `btn_advanced_toggle`, `btn_queue_return_explorer`, `btn_queue_clear`, `btn_queue_resume`, `btn_queue_parked_clear`, and `advanced_badge_label` (zero banned phrases, passing `test_wave5a_cdb_panel_simplification_tooltips_and_neutral_browse_fallback`).
-
-### 4.2 `src/gui.py` Wiring
-
-1. **Download Tab Left Pane (`_build_tab_download`):**
-   - Add `self.btn_browse_explorer = ttk.Button(left, text="Browse in Explorer…", command=self._open_explorer_tab)` at `row=1, column=0, columnspan=2, sticky="ew", pady=(5, 0)`, moving `preset_actions` (`Save Preset…` / `Delete Preset`) to `row=2`.
-   - Register explicit tooltip explaining character/costume/UB/CG/voice/event visual selection without RegEx.
-2. **Persistent Bottom `action_bar`:**
-   - Bind `<Configure>` on `action_bar` to update `wraplength` on `action_target_summary_label` and `action_preview_summary_label` dynamically (`max(240, event.width - action_buttons.winfo_reqwidth() - 36)`), preventing horizontal button clipping at `980x680` @ 150% DPI.
-   - Keep `self.btn_metadata_queue` and `self.btn_clear_metadata_queue` constructed and updated (`text=f"Download Queue ({count})"`), but `grid_remove()` them from the bottom bar so the persistent bar ALWAYS holds at most 2 crisp buttons (`Preview Targets` / `Start Download`, or `Preview Queue` / `Download Queue (N)`).
-   - Dynamic tooltips for both `btn_preview` and `btn_download` covering CDB Stage A, Queue Mode (`From Explorer` / `From Metadata`), and Standard Filter Mode.
-3. **New & Updated Methods on `KyoukaAssetExplorerApp`:**
-   - `self._target_source_mode: TargetSourceMode = "filter"` (initialized in `__init__` and `_build_tab_download`).
-   - `self._last_queue_preview_sig: tuple[Any, ...] | None = None`.
-   - `_open_explorer_tab(self) -> None`: busy-guarded; selects `self.explorer_tab`; focuses `explorer_widgets.search_entry` if manifests are loaded else `explorer_widgets.btn_load_manifests` (zero surprise network I/O).
-   - `_open_metadata_tab(self) -> None`: busy-guarded; selects `self.metadata_tab` when user clicks `Return to Metadata` on a Metadata-only queue.
-   - `_is_queue_mode_active(self) -> bool`: `True` iff `self._target_source_mode == "queue"`, `bool(self._metadata_download_queue)`, and no active Delta/CDB preset or capability override.
-   - `_active_capability_profile(self) -> CapabilityProfile`: if `_is_queue_mode_active()`, returns `capability_profile_for_kind(summarize_download_queue(queue).capability_kind)`; otherwise existing preset/override/CDN resolution unchanged.
-   - `_handle_explorer_send_to_download(self, plan: ExplorerHandoffPlan) -> bool`:
-     - `empty` / `_busy` -> `False`.
-     - `cdb_only` -> unchanged `_activate_cdb_panel_for_explorer()` + warning log + info dialog (`G-07`).
-     - `single_standard` & `multi_standard`:
-       - Large-batch confirmation (`count > EXPLORER_LARGE_BATCH_CONFIRM_THRESHOLD`).
-       - Convert all `plan.standard_targets` via `explorer_target_to_metadata_match()` (strict `G-07`).
-       - Clear Delta/CDB locks (`_set_legacy_delta_scope_badge("all")`, `_active_capability_override = None`, `_clear_preset_selection()`).
-       - Call `self._queue_metadata_targets(matches, source="Explorer")` (deduplicates, sets `_target_source_mode = "queue"`, collapses `▸ Advanced Filters`, switches to Download tab, syncs capability UI & action bar).
-       - Show mixed-CDB warning dialog when `plan.warning_message` is non-empty.
-   - `_queue_metadata_targets(self, matches: list[MetadataAssetMatch], *, source: str = "Metadata") -> int`:
-     - Reject `.cdb`/`.sig` via `is_cdb_or_sig_match()` (`G-07`).
-     - Deduplicate by `_metadata_match_identity`, invalidate `_last_queue_preview_sig`, set `self._target_source_mode = "queue"`, clear preset/Delta/CDB lock, collapse `▸ Advanced Filters`, call `_refresh_metadata_queue_controls()`, `_sync_download_capability_ui()`, select `download_tab`, and set accurate source-aware `stage_var` and log entry (`"Added N exact Explorer target(s) to Download Queue (T queued)."` vs `"Metadata"`).
-   - `_resume_download_queue(self) -> None`: busy-guarded; if queue non-empty, clears Delta/CDB/preset selection, sets `_target_source_mode = "queue"`, collapses `▸ Advanced Filters`, syncs UI.
-   - `_clear_metadata_queue(self) -> None`: busy-guarded; clears `_metadata_download_queue`, resets `_target_source_mode = "filter"` and `_last_queue_preview_sig = None`, refreshes controls + capability UI + action summary.
-   - `_start_preview(self, *, confirm_download: bool = False) -> None`:
-     - Delta check unchanged.
-     - If `_is_queue_mode_active()`: build rows via `build_queue_preview_rows(queued, output_dir)`, populate `preview_tree`, update `preview_summary_var`, save `_last_queue_preview_sig`, select `preview_tab`, update action summary (instant, zero regex/network wait).
-     - Otherwise filter mode: if `not self._validate_filters_live()`, **auto-expand `▸ Advanced Filters`** before showing `"Invalid Filter"` warning!
-   - `_start_download(self) -> None`:
-     - Delta check & CDB Stage A path unchanged.
-     - If `_is_queue_mode_active()`: delegate to `self._download_metadata_queue()`.
-     - Otherwise filter mode: if `not self._validate_filters_live()`, **auto-expand `▸ Advanced Filters`** before showing `"Invalid Filter"` warning!
-   - `_download_metadata_queue(self) -> None`:
-     - Guard `_busy`, validate non-empty + `G-07` check via `summarize_download_queue(queued)`.
-     - Confirmation dialog shows source badge (`From Explorer` / `From Metadata` / `From Explorer & Metadata`), exact count, byte estimate, and manifest/hash revalidation notice.
-     - Uses `sanitize_settings_for_capability(self.settings, active_profile, force_all_bundle_content=True)`.
-     - On `_done`: removes completed IDs only if `not summary.cancelled and summary.failed_downloads == 0`; if queue becomes empty sets `_target_source_mode = "filter"`, otherwise retains `"queue"` mode for immediate retry!
-   - `_save_current_preset(self) -> None`:
-     - If `_is_queue_mode_active()`: show concise `messagebox.showinfo` explaining that exact Explorer/Metadata queues are one-off lists and cannot be saved as filter presets; return without writing stale filters.
-   - `_on_preset_selected()`, `_on_manual_filter_edit()`, `_apply_selected_quick_preset()`, `_apply_saved_preset()`, `_apply_all_target_fallback()`, `_apply_exact_download_target()`, `_send_manifest_to_download_tab()`:
-     - Transition `self._target_source_mode = "filter"` (parking any queued items non-destructively!).
-     - Auto-expand `▸ Advanced Filters` on `_apply_all_target_fallback()`, `_apply_exact_download_target()`, and `_send_manifest_to_download_tab()`.
-     - Update Active Target title/desc and `▸ Advanced Filters` badge.
-   - `_on_except_filter_changed()` (or inside `_validate_filters_live()`): when `not _applying_preset` and `self._target_source_mode == "queue"` and user edits `except_filter_var`, switch to `"filter"` mode; always call `_refresh_advanced_badge()`.
-   - `_on_advanced_drawer_toggled(self, expanded: bool) -> None`:
-     - If collapsing (`not expanded`), call `_move_focus_from_unmapped_widget(self._active_capability_profile())`.
-     - Call `self._schedule_download_panel_refresh()` so `right_canvas` scrollbars and `SubtreeScrollController` update immediately.
-   - `_move_focus_from_unmapped_widget()`: add `panel.btn_advanced_toggle` and `panel.btn_queue_return_explorer` before `self.preset_tree`.
-   - `_set_busy(self, busy: bool)`: on `not busy`, also call `self._refresh_metadata_queue_controls()` and `self._refresh_advanced_badge()` (`G-12`).
-
-### 4.3 `QUICK_GUIDE_SECTIONS` Alignment (`src/gui.py:300-360`)
-
-- **Section 1 (`Find One Character or Event (Explorer Tab)`):** Mention clicking `Browse in Explorer…` in the Download tab (or opening Explorer directly) and reviewing the `From Explorer` Download Queue (`Preview Queue`, `Download Queue (N)`, `Return to Explorer`, `Clear Queue`).
-- **Section 7 (`Custom Filters, Saved Recipes & Glossary Search Aliases`):** Mention expanding `Advanced Filters` to edit CDN Path, Manifest/AssetBundle/File RegEx or Literal rules, and Exclude keywords (with the live active badge and filter-scope hint).
-- **Strict Invariants Preserved:**
-  - Exact 8 sections (16 `tk.Label` widgets).
-  - Backticks wrap **ONLY** `DELTA_PRESET["label"]` and the 14 `PRESETS[i]["label"]` strings (`count == 1` each, 0 extra backticks).
-  - 100% English-only (zero CJK/kana, zero Indonesian tokens).
-
----
-
-## 5. Edge Cases & Verification Matrix
-
-| Edge Case | Expected Behavior | Regression Test |
+| File | Change Type | Exact Scope |
 |---|---|---|
-| Explorer checks **1** standard file -> `Send to Download` | Queues into `Download Queue (1) · From Explorer`; clears Delta/CDB lock; collapses `▸ Advanced Filters`; does NOT overwrite manual filter vars; `Preview Queue` & `Download Queue (1)` run exact target. | `test_explorer_tab.py` + `test_gui_settings_and_presets.py` |
-| User returns to Explorer, checks 2nd file -> `Send to Download` | Deduplicates & accumulates to `Download Queue (2) · From Explorer` instead of overwriting file #1. | `test_gui_settings_and_presets.py` |
-| Explorer checks **only** `.cdb`/`.sig` -> `Send to Download` | Activates isolated `Master Data (CDB)` panel; queue untouched; `target_source_mode != "queue"` (`G-07`). | `test_explorer_tab.py` |
-| Explorer checks mixed standard + `.cdb`/`.sig` -> `Send to Download` | Strips `.cdb`/`.sig` with warning; queues ONLY standard targets; `summarize_download_queue()` & `build_queue_preview_rows()` refuse `.cdb`/`.sig` with `ValueError` (`G-07`). | `test_download_handoff.py` + `test_explorer_tab.py` |
-| User queues 5 Explorer files, then selects **Delta Update** or **Master Data (CDB)** | Switches cleanly to Delta/CDB panel; `standard_panel` & queue strip hidden; `Run Delta Update` / `Download / Update Raw CDB` ignore queue; parked 5 items survive when switching back to a standard preset. | `test_preset_capabilities_and_ui.py` |
-| User queues 5 Explorer files, then clicks a standard preset or edits `▸ Advanced Filters` | Switches to `"filter"` mode; shows 1-row `Paused: Download Queue (5) [Use Queue (5)] [Clear]` bar; `Preview Targets` / `Start Download` run filters; clicking `Use Queue (5)` resumes Queue Mode cleanly. | `test_gui_settings_and_presets.py` + `test_preset_capabilities_and_ui.py` |
-| Queue download fails or is cancelled | Unresolved targets remain in `_metadata_download_queue` AND stay in `"queue"` mode so they remain visible and immediately retryable (`AGENTS.md`). | `test_gui_settings_and_presets.py` |
-| Invalid regex in collapsed `▸ Advanced Filters`, user clicks `Preview Targets` / `Start Download` | Badge turns danger red; clicking Preview/Download **auto-expands `▸ Advanced Filters`** so the red `filter_status_label` is immediately visible. | `test_gui_settings_and_presets.py` |
-| User clicks `Save Preset…` while in Queue Mode | Shows informative dialog explaining queues aren't saved as filter recipes; does NOT save stale hidden filters. | `test_gui_settings_and_presets.py` |
-| Busy lock round-trip (`_set_busy(True)` -> `_set_busy(False)`) | Disables all new buttons (`Browse in Explorer…`, `▸ Advanced Filters`, `Return to Explorer`, `Clear Queue`, `Use Queue`) during busy; restores & re-syncs live queue/badge states on unlock (`G-12`). | `test_preset_capabilities_and_ui.py` |
-| Focus inside `manifest_filter_entry` when collapsing `▾ Advanced Filters` | Moves Tk focus safely to `btn_advanced_toggle` (never stranded on unmapped Entry). | `test_preset_capabilities_and_ui.py` |
-| Narrow `980x680` window at 150% DPI scaling (`tk scaling 2.0`) | Collapsed standard, expanded Advanced, active Queue, parked Queue, Delta, and CDB views all keep `reqwidth <= 980`, persistent action bar buttons fully visible (`winfo_x() + winfo_width() <= 980`), and scrollbar updates cleanly on drawer toggle. | `test_preset_capabilities_and_ui.py` |
-
----
-
-## 6. Test Impact Inventory & Required Updates
-
-| Test File | Existing Coupling / Impact | Exact Stage 3 Action |
-|---|---|---|
-| `tests/test_download_handoff.py` *(new)* | Pure headless unit suite for `src/download_handoff.py` | Add comprehensive tests for `summarize_download_queue()`, `G-07` `.cdb`/`.sig` rejection, capability mapping (`ASSET_BUNDLE`/`SOUND`/`MOVIE`/`CUSTOM`), `build_queue_preview_rows()`, `compute_advanced_filter_badge()` across all 5 tones/states, and every transition in `resolve_download_mode_transition()`. |
-| `tests/test_explorer_tab.py` | Lines `465-474` and `846-888` assert `single_standard` calls `_apply_exact_download_target()`. | Update both tests to assert unified Stage 3 queue handoff (`single_standard` -> `_queue_metadata_targets([match], source="Explorer")` + Delta/CDB lock cleared + `G-07` enforced), keeping `cdb_only`, mixed CDB warning, and `>500` large-batch confirmation assertions intact. Add test for `_open_explorer_tab()` focus routing (loaded vs unloaded model). |
-| `tests/test_gui_settings_and_presets.py` | Line `1017` asserts `text="Download Metadata (2)"`. | Update line `1017` to `text="Download Queue (2)"`. Add tests for Queue Mode `Preview Queue` / `Start Download` delegation, failure retention in queue mode, parked queue preservation across Delta/CDB/preset switches, `Save Preset…` queue guard, invalid-regex auto-expand, and source-aware Explorer vs Metadata logs. |
-| `tests/test_preset_capabilities_and_ui.py` | Lines `183-263` (`_make_fake_panel`, `_make_capability_app`), `440-483` (`apply_capability`), `1107-1195` (real Tk panel cycle), `2236-2370` (Wave 5A strict tooltip audit across `standard_panel`). | Extend `_make_fake_panel` with Stage 3 drawer/queue/summary attributes (keeping `apply_capability` graceful via `getattr` when omitted). Verify default collapsed `▸ Advanced Filters`, expand/collapse toggle, visible `filter_scope_label` + `preset_desc_var`, queue card & parked bar, `G-12` `set_busy` sync, 100% explicit tooltip audit (zero banned phrases), and real-Tk `980x680` @ 150% DPI geometry checks across collapsed/expanded/queue/Delta/CDB states. |
-| `tests/test_quick_guide_dialog.py` & `tests/test_gui_localization.py` | Strict `8` sections / `16` labels, `15/15` 1:1 backticks, English-only guard. | Verify Stage 3 updates (`Browse in Explorer`, `Download Queue`, `Advanced Filters`) preserve 1:1 backticks and English-only invariant. |
-| `tests/test_cdb_acquisition.py`, `tests/test_scroll_helper.py`, `tests/test_preset_store.py`, `tests/test_preset_resolver.py` | Regression gates for `G-07` CDB, mousewheel scroll, `user_presets.json` compatibility, and Stage 2 presets. | Run unchanged as mandatory regression gates (zero breakage expected). |
-
----
-
-## 7. Version & Owning Documentation Sync (`1.0.114` -> `1.0.115`)
-
-Per `AGENTS.md` versioning and ownership rules, update these exact 5 files in the Stage 3 PR (verifying live `origin/main` is `1.0.114` before branching):
-
-1. `src/__init__.py` — `__version__ = "1.0.115"`.
-2. `README.md` — `**Version 1.0.115**` (briefly mention `Browse in Explorer…` and `▸ Advanced Filters` in the quick workflow bullets if relevant, without duplicating ledger internals).
-3. `LEDGER.md` — `**Ledger revision:** 1.0.115`.
-4. `IMPLEMENTATION_STATUS.md` — update top baseline header (`1.0.114` · `2aa7c55b` -> proposed `1.0.115`), add concise Stage 3 summary to row `GUI, tooltips, CLI workflows` and the `Current limits and next work` summary bullet.
-5. `docs/ledger/DELTA_AND_GUI.md` — document `src/download_handoff.py`, unified `Explorer -> Download` Queue handoff (`Download Queue (N)`, `From Explorer` status strip, parked queue isolation, instant `Preview Queue` / `Start Download` routing), Left-Pane `Browse in Explorer…` bridge, and `▸ Advanced Filters` progressive-disclosure drawer + active badge + visible `describe_filter_scope()` / `preset_desc_var`.
+| `src/download_handoff.py` | **NEW** | Pure headless module: `QueuedDownloadItem`, `is_cdb_or_sig_path`, `is_cdb_or_sig_match`, `queue_item_identity`, `queue_target_key`, `merge_queued_items`, `DownloadQueueSummary`, `summarize_download_queue`, `build_queue_preview_rows` (`resolve_output_path`), `reconcile_queue_after_run`, `DownloadTabState`, `DownloadTabEvent`, `reduce_download_tab_state`, `AdvancedFilterBadgeState`, `compute_advanced_filter_badge`, WCAG badge style table. |
+| `src/dataminer.py` | **MODIFY** | Fail-closed pre-network & post-manifest `G-07` `.cdb`/`.sig` / `CdbFile` gates in `download_cdn_assets()` + source-neutral reload error & log wording. |
+| `src/ui/download_right_panel.py` | **MODIFY** | Parent-before-child `advanced_drawer_frame` (default collapsed) + `filter_scope_label`, `advanced_toggle_bar` (hidden in Queue Mode) + WCAG badge, `queue_card` (with TruthVersion warning) + `queue_parked_bar`, `target_summary_box` + `selected_preset_notice_frame` (`Apply Preset`), non-leaky default filters, `width=24` combo, full `update_wraplengths()`, explicit `bind_tooltip()` coverage. |
+| `src/gui.py` | **MODIFY** | Single reducer + `_render_download_workspace()`, remove ghost `btn_metadata_queue`/`btn_clear_metadata_queue`, Left-Pane `Browse in Explorer…` (`after_idle` focus), `action_bar`/`action_buttons` `<Configure>` wraplengths, Queue Mode branch in `_update_download_action_summary()` + batched `Preview Queue` + `_preview_render_generation` bumps, per-target queue reconciliation in `_download_metadata_queue._done()`, `_set_busy(False)` queue-safe re-projection, `_suppressing_filter_traces()` + dedicated `_on_except_filter_edit()`, `Save Preset…` queue guard, Settings `TruthVersion`/`output_dir` invalidation hooks, ancestor `winfo_manager()` focus rescue, scroll-to-top on `queue_mode_active`, `QUICK_GUIDE_SECTIONS` updates. |
+| `tests/test_download_handoff.py` | **NEW** | Exhaustive headless suite for `src/download_handoff.py`, `Dataminer.download_cdn_assets()` `G-07` forged-`kind` rejection, `resolve_output_path` traversal containment, WCAG >= 4.5:1 badge contrast, reducer transitions, provenance spoof immunity, origin merge, TruthVersion mismatch, and per-target partial-failure reconciliation. |
+| `tests/test_explorer_tab.py` | **MODIFY** | Update `single_standard` handoff assertions (`465-474`, `846-888`) to unified queue handoff (keeping `cdb_only`, mixed CDB stripping, `>500` confirm); add `_open_explorer_tab()` `after_idle` focus tests. |
+| `tests/test_gui_settings_and_presets.py` | **MODIFY** | Replace legacy `btn_metadata_queue` mock assertions (`998-1018`) with Stage 3 queue projection & `btn_download` CTA checks; add Queue Mode `Preview Queue` / `Start Download` / partial-failure retry / `TruthVersion` mismatch / `output_dir` invalidation / `Save Preset…` guard / `added == 0` re-activation / invalid-regex auto-expand tests. |
+| `tests/test_preset_capabilities_and_ui.py` | **MODIFY** | Update `_make_fake_panel` / `_make_capability_app` (removing ghost `btn_metadata_queue`/`btn_clear_metadata_queue` setup); add tests for highlighted-vs-applied preset separation, `Apply Preset` button, Delta/CDB text non-leakage, `advanced_toggle_bar` hidden in Queue Mode, ancestor `winfo_manager()` focus rescue, `G-12` `_set_busy` round-trip, Wave 5A 100% explicit tooltip audit, and real-Tk `980x680` @ 150% DPI geometry checks. |
+| `tests/test_quick_guide_dialog.py` & `tests/test_gui_localization.py` | **MODIFY** | Assert Stage 3 keywords (`Browse in Explorer`, `Download Queue`, `Advanced Filters`) while enforcing strict `15/15` 1:1 backticks, `8` sections / `16` labels, and English-only guard. |
+| `src/__init__.py`, `README.md`, `LEDGER.md`, `IMPLEMENTATION_STATUS.md`, `docs/ledger/DELTA_AND_GUI.md` | **MODIFY** | Sync version `1.0.114` -> `1.0.115` and owning documentation per `AGENTS.md`. |
 
 ---
 
@@ -391,25 +404,25 @@ Per `AGENTS.md` versioning and ownership rules, update these exact 5 files in th
 
 1. **Branch from live `origin/main` (`2aa7c55b`, `v1.0.114`):**
    - `git fetch origin && git checkout -b feat/explorer-ux-stage3-1.0.115 origin/main`
-   - Verify `src/__init__.py` is `1.0.114` before incrementing to `1.0.115`.
-2. **Implement Stage 3 in clean layers:**
-   - Create `src/download_handoff.py` + `tests/test_download_handoff.py`.
-   - Update `src/ui/download_right_panel.py` (queue card, parked bar, Active Target summary, `▸ Advanced Filters` drawer + active badge, visible `filter_scope_label`, explicit tooltips, wraplengths).
-   - Update `src/gui.py` (Left-Pane `Browse in Explorer…`, action bar dynamic wraplength & 2-button queue/filter CTA, unified Explorer handoff, Queue Mode `Preview Queue` / `Start Download` / `Save Preset…` guard, `_set_busy` sync, `QUICK_GUIDE_SECTIONS`).
-   - Update affected tests and add real-Tk `980x680` @ 150% DPI + tooltip + `G-12` + `G-07` tests.
-   - Sync version `1.0.115` and owning docs.
-3. **Run Mandatory Verification Gates:**
-   - Compile & version + import-boundary check:
+   - Confirm `src/__init__.py` is `1.0.114` before bumping to `1.0.115`.
+2. **Implement in dependency order:**
+   1. `src/download_handoff.py` + `src/dataminer.py` (`G-07` gates + generalized wording) + `tests/test_download_handoff.py`.
+   2. `src/ui/download_right_panel.py` (parent-before-child drawer, queue card/parked bar, Active Target + Selected notice, WCAG badges, wraplengths, tooltips).
+   3. `src/gui.py` (single reducer + `_render_download_workspace()`, ghost widget removal, Left-Pane Explorer bridge, Preview Queue + reconciliation + TruthVersion hooks, focus rescue, `QUICK_GUIDE_SECTIONS`).
+   4. Update existing tests (`test_explorer_tab.py`, `test_gui_settings_and_presets.py`, `test_preset_capabilities_and_ui.py`, `test_quick_guide_dialog.py`, `test_gui_localization.py`).
+   5. Sync `1.0.115` across `src/__init__.py`, `README.md`, `LEDGER.md`, `IMPLEMENTATION_STATUS.md`, and `docs/ledger/DELTA_AND_GUI.md`.
+3. **Mandatory Verification Gates:**
+   - Bytecode compile, version & import-boundary check:
      ```bash
      python -m compileall -q src tests pae_gui.py priconne_asset_extractor.py kyouka_asset_explorer.py
      python -c "import src, src.download_handoff, src.ui.download_right_panel, src.gui; assert src.__version__ == '1.0.115'"
      ```
-   - Pure-`grid()` and zero-`src/gui`-import check in `src/ui/download_right_panel.py` and zero-Tk check in `src/download_handoff.py`.
+   - Static boundary checks: zero `tkinter` in `src/download_handoff.py`; zero `src.gui` / `pack(` / `place(` in `src/ui/download_right_panel.py`; zero ghost `btn_metadata_queue` / `btn_clear_metadata_queue` in `src/gui.py`.
    - Focused Stage 3 test suite:
      ```bash
-     python -m unittest tests.test_download_handoff tests.test_explorer_tab tests.test_preset_capabilities_and_ui tests.test_gui_settings_and_presets tests.test_quick_guide_dialog tests.test_gui_localization tests.test_scroll_helper tests.test_cdb_acquisition tests.test_preset_store tests.test_preset_resolver -q
+     python -m unittest tests.test_download_handoff tests.test_explorer_tab tests.test_preset_capabilities_and_ui tests.test_gui_settings_and_presets tests.test_quick_guide_dialog tests.test_gui_localization tests.test_scroll_helper tests.test_cdb_acquisition tests.test_preset_store tests.test_preset_resolver tests.test_delta_update tests.test_metadata_asset_links -q
      ```
-   - Full discovery suite (CI-equivalent):
+   - Full CI-equivalent discovery suite:
      ```bash
      KYOUKA_STORY_SAMPLE_DIR=__nonexistent__ python -m unittest discover -s tests -q
      ```

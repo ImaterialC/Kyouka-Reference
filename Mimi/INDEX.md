@@ -6,4 +6,5 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 | :--- | :--- | :--- | :--- |
 | 2026-12-10 | Report | `reports/stage3-pr9-tempering-report.md` | Stage 3 Draft PR #9 (`feat/stage3-xuat-collision`) tempering audit traceability matrix (all 10 P1 + 6 P2 items) and separated Suggestions & Innovations |
 | 2026-12-11 | Plan | `plans/2026-12-11_0332_plan_stage4a-validator-batch-review-v3.md` | Stage 4 Slice 4A Plan v3 (`feat/stage4a-validator-batch-review`, Issue #11) after 2 Lead tempering rounds, audited by 3 independent AIs |
-| 2026-12-11 | Plan | `plans/2026-12-11_0607_plan_stage4a-validator-batch-review-v4.md` | Stage 4 Slice 4A Plan v4 (`feat/stage4a-validator-batch-review`, Issue #11) — **APPROVED FOR EXECUTION** (all 8 consensus audit blockers resolved) |
+| 2026-12-11 | Plan | `plans/2026-12-11_0607_plan_stage4a-validator-batch-review-v4.md` | Stage 4 Slice 4A Plan v4 (`feat/stage4a-validator-batch-review`, Issue #11) after resolving all 8 v3 consensus blockers; audited by 4 independent AIs |
+| 2026-12-11 | Plan | `plans/2026-12-11_2046_plan_stage4a-validator-batch-review-v4.1.md` | Stage 4 Slice 4A Plan v4.1 (`feat/stage4a-validator-batch-review`, Issue #11) — self-contained final pre-execution plan queued for final independent verification |

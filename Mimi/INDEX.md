@@ -13,3 +13,4 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 | 2026-12-11 | Report | `reports/2026-12-11_2318_report_stage4a-validator-batch-review.md` | Stage 4A execution report for Draft PR #12 on `cd23860`; local checks and both GitHub Actions matrix jobs passed |
 | 2026-12-12 | Report | `reports/2026-12-12_0305_report_stage4a-validator-batch-review-audit-fixes.md` | Stage 4A adversarial audit fixes for Draft PR #12 on `8293d4e3`; local hygiene/Ruff and CI on Ubuntu + Windows passed |
 
+| 2026-12-12 | Report | `reports/2026-12-12_0641_report_stage4a-validator-batch-review-followup.md` | Stage 4A follow-up for Draft PR #12 on `8527a627`; local checks and both GitHub Actions jobs passed |

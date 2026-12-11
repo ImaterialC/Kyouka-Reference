@@ -11,3 +11,5 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 | 2026-12-11 | Plan | `plans/2026-12-11_2201_plan_stage4a-validator-batch-review-v4.2.md` | Stage 4 Slice 4A Plan v4.2 (`feat/stage4a-validator-batch-review`, Issue #11) — audited by 3 independent AIs (caught compression drops + 5 surgical seams) |
 | 2026-12-11 | Plan | `plans/2026-12-11_2225_plan_stage4a-validator-batch-review-v4.3.md` | Stage 4 Slice 4A Plan v4.3 (`feat/stage4a-validator-batch-review`, Issue #11) — **APPROVED FOR EXECUTION** (self-contained, zero-loss consolidation closing all v4.2 audit blockers) |
 | 2026-12-11 | Report | `reports/2026-12-11_2318_report_stage4a-validator-batch-review.md` | Stage 4A execution report for Draft PR #12 on `cd23860`; local checks and both GitHub Actions matrix jobs passed |
+| 2026-12-12 | Report | `reports/2026-12-12_0305_report_stage4a-validator-batch-review-audit-fixes.md` | Stage 4A adversarial audit fixes for Draft PR #12 on `8293d4e3`; local hygiene/Ruff and CI on Ubuntu + Windows passed |
+

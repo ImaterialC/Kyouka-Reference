@@ -15,3 +15,4 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 
 | 2026-12-12 | Report | `reports/2026-12-12_0641_report_stage4a-validator-batch-review-followup.md` | Stage 4A follow-up for Draft PR #12 on `3e823bb`; local checks and both GitHub Actions jobs passed |
 | 2026-12-12 | Report | `reports/2026-12-12_0821_report_stage4a-validator-batch-review-final-followup.md` | Final Stage 4A follow-up for Draft PR #12 at `5ce4039`; added magnitude inclusion and seed approval/recheck regression coverage; local checks and both CI jobs passed |
+| 2026-12-12 | Report | `reports/2026-12-12_1401_report_pr12-final-audit-fixes.md` | PR #12 final audit fixes at head `8f33b54`; local hygiene, Ruff, and full pytest passed; remote CI/body update unavailable without GitHub auth |

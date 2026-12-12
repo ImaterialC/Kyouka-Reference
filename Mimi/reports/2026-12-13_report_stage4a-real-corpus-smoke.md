@@ -7,7 +7,7 @@ PR/Issue number: N/A
 base SHA: 326c24a6eb8c837c829058712c5adc6bc95fb2a9
 exact head SHA: 326c24a6eb8c837c829058712c5adc6bc95fb2a9
 CI run ID + status: N/A / NOT_RUN
-verification metrics: CLI commands 0/10; database aggregate queries 0/3; cleanup 0/1; visible untracked entry count 2; status permission warnings 7
+verification metrics: CLI commands 0/10; database aggregate queries 0/3; cleanup 0/1; visible untracked entry count 2; status permission warnings 8
 
 | Step | Result | Exit code |
 |---|---|---:|
@@ -23,3 +23,4 @@ BLOCK_CODE: WORKTREE_NOT_CLEAN
 CLI_JSON_SUMMARIES: NONE
 DATABASE_COUNTS: NOT_COLLECTED
 SCRATCH_CLEANUP: NOT_REQUIRED_PATH_ABSENT
+

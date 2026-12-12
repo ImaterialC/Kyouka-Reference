@@ -1,4 +1,4 @@
-# Mimi Artifact Index (`D:\\Kyouka-Reference\\Mimi\\`)
+# Mimi Artifact Index (`D:\Kyouka-Reference\Mimi\`)
 
 Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough reports and local smoke-test logs (`reports/`), and screenshots (`screenshots/`).
 
@@ -12,6 +12,6 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 | 2026-12-11 | Plan | `plans/2026-12-11_2225_plan_stage4a-validator-batch-review-v4.3.md` | Stage 4 Slice 4A Plan v4.3 (`feat/stage4a-validator-batch-review`, Issue #11) — **APPROVED FOR EXECUTION** (self-contained, zero-loss consolidation closing all v4.2 audit blockers) |
 | 2026-12-11 | Report | `reports/2026-12-11_2318_report_stage4a-validator-batch-review.md` | Stage 4A execution report for Draft PR #12 on `cd23860`; local checks and both GitHub Actions matrix jobs passed |
 | 2026-12-12 | Report | `reports/2026-12-12_0305_report_stage4a-validator-batch-review-audit-fixes.md` | Stage 4A adversarial audit fixes for Draft PR #12 on `8293d4e3`; local hygiene/Ruff and CI on Ubuntu + Windows passed |
-
 | 2026-12-12 | Report | `reports/2026-12-12_0641_report_stage4a-validator-batch-review-followup.md` | Stage 4A follow-up for Draft PR #12 on `3e823bb`; local checks and both GitHub Actions jobs passed |
 | 2026-12-12 | Report | `reports/2026-12-12_0821_report_stage4a-validator-batch-review-final-followup.md` | Final Stage 4A follow-up for Draft PR #12 at `5ce4039`; added magnitude inclusion and seed approval/recheck regression coverage; local checks and both CI jobs passed |
+| 2026-12-13 | Report | `reports/2026-12-13_0620_report_stage4a-pr12-final-merge.md` | Stage 4A PR #12 final merge report (head `8f33b54b`, CI Run `48944521041` green on Ubuntu + Windows, squash-merged to `main` @ `326c24a6`; Issue #11 remains open for Slice 4B) |

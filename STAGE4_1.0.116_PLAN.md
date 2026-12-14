@@ -11,7 +11,7 @@ This plan carries forward the [four deferred workstreams](./RELEASE_1.0.113_PLAN
 | Progress | Total, DL and Conv share the same left and right edges. Only DL follows one file. | [4](#4-align-the-footer-and-track-one-transfer) |
 | Raw retention | “Delete raw file after conversion” applies once, only to eligible fresh downloads. | [2](#2-prove-cleanup-is-safe-before-exposing-it) and [3](#3-wire-one-run-of-consent) |
 | Warnings | A red ⚠️ tooltip names what can be lost, replaced or bypassed. | [5](#5-warn-at-the-control-that-causes-the-risk) |
-| Completion | Six Little Lyrical counters, actual Total Size and a compact random GIF with reliable fallback. | [1](#1-count-committed-download-bytes), [6](#6-prepare-and-select-the-two-gifs) and [7](#7-build-the-compact-completion-dialog) |
+| Completion | Six Little Lyrical counters including Total Size. Randomly show the smoother or compact version of the supplied animation. | [1](#1-count-committed-download-bytes), [6](#6-prepare-and-select-the-two-gifs) and [7](#7-build-the-compact-completion-dialog) |
 
 ## Implementation checklist
 
@@ -91,16 +91,19 @@ Use the sections as proposed commit boundaries. Start with the download result b
 
 ### 6. Prepare and select the two GIFs
 
-The two Beta files at the baseline are byte-identical. The [reference Done1.gif](./Done1.gif) and Beta Done2 both loop in 6.24 seconds. All 26 frames of Done2 closely match alternate frames of the source at a common size. These appear to be two encodings of the same scene. A different file hash alone cannot establish visible variety.
+**Use the supplied animation for both variants.** Optimize a copy of [the full 52-frame Done1.gif](./Done1.gif) for smoother playback in Beta. Keep `assets/Done2.gif` byte-for-byte unchanged as the compact variant. Each completion dialog randomly selects one of these two versions of the same scene.
+
+At v1.0.115 the two Beta assets are byte-identical. All 26 frames of Done2 closely match alternate frames of the reference at a common size. Preserve the 6.24-second loop and judge the new version by its motion and image quality.
 
 | Input | Dimensions | Frames | Bytes | Intended use |
 | --- | --- | --- | --- | --- |
 | Reference `Done1.gif` | 498×270 | 52 | 3,649,488 | Keep original untouched. Optimize a copy. |
 | Beta `assets/Done2.gif` | 240×130 | 26 | 429,614 | Preserve unchanged as the compact variant. |
-| Proposed Beta `assets/Done1.gif` | 240×130 | Aim for 30–40 | ≤512,000 | Retain more distinct motion where the budget permits. |
+| Optimized Beta `assets/Done1.gif` | 240×130 | Aim for 30–40 | ≤512,000 | Retain more distinct motion where the budget permits. |
 
 - [ ] Verify the reference SHA-256 is `5e320391e96c34a23b17250fac392862a025312776d6a8cf23b222d60b978616`. Work outside the Beta tree until a candidate passes. Preserve the aspect ratio, composited frames, loop and total duration. Try motion-aware sampling, palette reduction and optimized frame differences. Add omitted delays to retained frames. Avoid another straight every-other-frame copy.
-- [ ] Review the loop at display size for dropped action, banding, trails and flicker. Compare with Done2 at matched times. Record the recipe, resulting byte count, frame count and duration in the PR. Apply the existing Done1 bounds to both files. Require 2–40 frames, 240×130 and ≤512,000 bytes each. Both together fit within 1,024,000 bytes. If the smoother candidate exceeds the budget or looks the same, report the tradeoff before changing the cap or substituting artwork.
+- [ ] Review the loop at display size for dropped action, banding, trails and flicker. Compare with Done2 at matched times. Record the recipe, resulting byte count, frame count and duration in the PR. If 30–40 frames exceed the budget, try fewer frames with better timing. Keep the best in-budget version of the supplied clip. Report any remaining playback limitation in the PR.
+- [ ] Extend `test_completion_popup_and_tray.py` to require 2–40 frames, 240×130, infinite looping, 6,240 ms total duration and ≤512,000 bytes per asset. Assert Done1 differs from Done2 and Done2 retains SHA-256 `d17eeb77d2d5fe771ed0f0b844228052955cc8b578a1827d75186f0e9d5dbf16`. Confirm motion quality by viewing both loops.
 - [ ] In `src/ui/completion_dialog.py`, retain `DEFAULT_DONE_GIF_PATH` compatibility and define the two bundled paths explicitly. Choose a first candidate uniformly once per dialog with an injectable chooser. On missing, corrupt or empty decode, discard partial frames and try the other path once. If both fail, use `_show_static_banner()`. An explicit `gif_path` bypasses randomness and falls back directly to the static banner on failure.
 - [ ] Keep `MAX_GIF_FRAMES = 40`, `MAX_GIF_SIZE = (420, 200)` and `compute_gif_budget()` for runtime DPI and CDB constraints. Never upscale or preload both animations. Verify both forced orders, one or two bad inputs, explicit overrides, native size, frame disposal, timer cancellation and repeated close. Avoid statistical tests.
 
@@ -114,7 +117,7 @@ The two Beta files at the baseline are byte-identical. The [reference Done1.gif]
 | Skipped · slate | Failed DL · red | Failed Conv · orange |
 
 - [ ] Migrate body, actions, banner, labels, cards, CDB detail and scrollbar to `grid()`. Center the banner at its intrinsic size with about 6 px padding. Replace the 480/440 px width floors in `_position_window()` with measured content constrained to the actual screen and margins. Reserve a nonshrinking action row. Allow long CDB text to scroll and shrink the banner first on short screens.
-- [ ] Update `test_completion_popup_and_tray.py` fakes for row sizing and grid metadata. Replace the old `pack_info()` and `"pack"` assertions with mapped bounds, row order and `"grid"` checks. Parameterize the single-file budget test for both assets. Keep Open Output, Explore Again, tray restoration, explicit missing-path fallback and single close notification covered.
+- [ ] Update `test_completion_popup_and_tray.py` fakes for row sizing and grid metadata. Replace the old `pack_info()` and `"pack"` assertions with mapped bounds, row order and `"grid"` checks. Keep Open Output, Explore Again, tray restoration, explicit missing-path fallback and single close notification covered.
 
 ## Release checks
 
@@ -150,4 +153,4 @@ git diff --check
 
 ## Open questions
 
-- Should the two choices show the supplied animation at different frame rates, or should they show different scenes? The checklist proposes a smoother version of the supplied clip alongside the existing compact version. A different scene would require a distinct source asset.
+None remain.

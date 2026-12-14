@@ -27,3 +27,12 @@ GitHub Actions run `49223165111` on head `32b3188b76837b8b9b2f799022d9b8aa32cefb
 ## Evidence limitation
 
 The supplied recovery brief gave DLL SHA-256 only as the prefix `f64f0d2d...` and config hashes as prefixes. The spec records those as abbreviated reported values and labels Git blob versus Windows checkout layers. Complete digests remain unverified in the supplied evidence.
+
+## Follow-up: PR #15 audit corrections
+
+- Follow-up head: `05cb649c4a14667c9367bdc3fc62ace248d12405` on `docs/architecture-recovery-m0`.
+- Corrected the duplicate README banner, ADR status references and ADR-0015 link.
+- Added the full pinned DLL and config hashes, verified config settings and reader parity metrics.
+- Specified the canonical composite key orders and DR-02 read-only target preview boundary.
+- Local hygiene, Ruff, pytest, diff check, and relative Markdown link checks passed.
+- CI run `49265689782`: Ubuntu passed. Windows was still running pytest when this note was appended.

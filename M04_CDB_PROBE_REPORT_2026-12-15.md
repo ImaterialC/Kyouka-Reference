@@ -188,12 +188,20 @@ key=924010103 sha256=b5c8d42443d6cfac0e174b60a80571eb8a2692edda1308b79288782e00d
 | --- | ---: |
 | quest_name | 90 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, no CDB resolution attempted.
+CDB resolution: resolved uniquely; zero ambiguity and zero divergent-twin warnings; candidate spec optional=True; twin_count=2; row_counts_consistent=true; content_consistent=true; matched tables: v1_7a93613b7c1fbb3b106e1d05ea805e8e96d1b9105962cbbd80aadacb1d0993dd, v1_e83035c763fbc3660b277683773b69b81a25b7b2d258ffbe52b9d03d9d0709bd.
+
+| CDB v1 table | col_count | int_cols | text_cols | pk_arity | row_count | Row-count match | Schema delta vs source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| v1_7a93613b7c1fbb3b106e1d05ea805e8e96d1b9105962cbbd80aadacb1d0993dd | 15 | 14 | 1 | 1 | 90 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+| v1_e83035c763fbc3660b277683773b69b81a25b7b2d258ffbe52b9d03d9d0709bd | 15 | 14 | 1 | 1 | 90 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+Primary text anchor column mapping: source quest_name -> CDB 78420ddadd1479bb9e3274abd30120eee53040e43bdf85b5baf3cbecf604a314.
+Flags: candidate spec optional=True.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=92407010 sha256=1a5801e11dd14c79731b4dd0750320a80386d567e62eeec9f31e2b68a6910781
+key=92407020 sha256=a8be43054fdee64f4cdd1ddbe3ab0d53c707b313216554b6b55b692bf7e9ddcd
+key=92407030 sha256=d4e67bcec4dd1d77b5dce456019c3d92f5fbafc9a5221266f744102b55687b3a
 ```
 
 ### 4. abyss_schedule
@@ -363,12 +371,20 @@ key=10002 sha256=10742bc4d015ecae240c69b84a83261500b7126e5f0bb72fc5a868d14871d21
 | detail | 108 |
 | quest_name | 108 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, no CDB resolution attempted.
+CDB resolution: resolved uniquely; zero ambiguity and zero divergent-twin warnings; candidate spec optional=True; twin_count=2; row_counts_consistent=true; content_consistent=true; matched tables: v1_2976f8658492012bf5b35020c433e668a8b787f1c4f96f5ea6f19fcc2578f632, v1_68a41779096b70d32419a55cb1edd25abaeaca06c4daa1ae4436bd3bfb1db26e.
+
+| CDB v1 table | col_count | int_cols | text_cols | pk_arity | row_count | Row-count match | Schema delta vs source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| v1_2976f8658492012bf5b35020c433e668a8b787f1c4f96f5ea6f19fcc2578f632 | 24 | 21 | 3 | 1 | 108 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+| v1_68a41779096b70d32419a55cb1edd25abaeaca06c4daa1ae4436bd3bfb1db26e | 24 | 21 | 3 | 1 | 108 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+Primary text anchor column mapping: source detail -> CDB 642cbde4ae7c06bf23180ea2c1ba10270a0c5e5b8e7fcdaa4fea220bb3719a61.
+Flags: candidate spec optional=True.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=15063001 sha256=078ea1c05dc1e3de3edd44ebe2fdd23a024b53d5a150bcf2322830977d0520cc
+key=15063002 sha256=7d956edf72965f576428936b70da602e8a67a35cf53a13490c9c1127f6e03755
+key=15063003 sha256=d86b9e10fa2caf34163173ecbef20870825ea722fc25329e5f59a29c212b9f5c
 ```
 
 ### 11. campaign_mission_data
@@ -515,12 +531,15 @@ key=10005 sha256=a049709fcf038e424af416e3c9520f410d79b775f334909df22c87d58c4d759
 | --- | ---: |
 | name | 1 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, source rows < 3, no CDB resolution attempted.
+CDB resolution: missing in 0003.cdb; resolver reason no_matching_table; Could not uniquely locate caravan_rival via structural + SHA-256 anchor matching across 412 candidate v1_* table(s)..
+| CDB v1 candidate | col_count | int_cols | text_cols | pk_arity | row_count |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No matching v1 candidate | - | - | - | - | - |
+Flags: candidate spec optional=True, selected anchor rows < 3, source rows < 3, unresolved in 0003.cdb, possible version-gated or absent from 0003.cdb.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=10001 sha256=d36899034ff2036e98072d4eaa1b29b8d1021441d43075cbbeb833e8dc10492d
 ```
 
 ### 17. caravan_rival_bonus
@@ -533,12 +552,20 @@ No usable numeric anchors.
 | --- | ---: |
 | label_text | 12 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, no CDB resolution attempted.
+CDB resolution: resolved uniquely; zero ambiguity and zero divergent-twin warnings; candidate spec optional=True; twin_count=2; row_counts_consistent=true; content_consistent=true; matched tables: v1_f00d0a6fd3a5b97c7faf879076253f35cd3e3c21a840142802f24239be3eb8ce, v1_f7d0d9966418bf14c620f569271e2ab178d37ab485545239be8bf3c9cdd13bfd.
+
+| CDB v1 table | col_count | int_cols | text_cols | pk_arity | row_count | Row-count match | Schema delta vs source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| v1_f00d0a6fd3a5b97c7faf879076253f35cd3e3c21a840142802f24239be3eb8ce | 10 | 9 | 1 | 1 | 36 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+| v1_f7d0d9966418bf14c620f569271e2ab178d37ab485545239be8bf3c9cdd13bfd | 10 | 9 | 1 | 1 | 36 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+Primary text anchor column mapping: source label_text -> CDB 50d21f06cd82873bf09854bb6de741a146542ac8c611cf69c7a052084dee69d4.
+Flags: candidate spec optional=True.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=10003 sha256=35db7a16e6c3be4741e0c8212370568313c1b51fbaf433eb37070689457be511
+key=10006 sha256=fdc1feaf68b8b2f0976e873d23b374f711e4fdbb8d37648b58840248fdb09801
+key=10009 sha256=405eb9935d73017a479b225d3aa91eb53e7020ba433eb2f8275c47a89f7ad985
 ```
 
 ### 18. caravan_rival_minigame_list
@@ -551,12 +578,15 @@ No usable numeric anchors.
 | --- | ---: |
 | title | 1 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, source rows < 3, no CDB resolution attempted.
+CDB resolution: missing in 0003.cdb; resolver reason no_matching_table; Could not uniquely locate caravan_rival_minigame_list via structural + SHA-256 anchor matching across 1004 candidate v1_* table(s)..
+| CDB v1 candidate | col_count | int_cols | text_cols | pk_arity | row_count |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| No matching v1 candidate | - | - | - | - | - |
+Flags: candidate spec optional=True, selected anchor rows < 3, source rows < 3, unresolved in 0003.cdb, possible version-gated or absent from 0003.cdb.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=1 sha256=825bd9b4dd8eb84b8e3fad9b68f8f87ec964004ad28f7d53bd9886c11014eca5
 ```
 
 ### 19. caravan_treasure
@@ -639,6 +669,7 @@ Verified SHA-256 anchor block (no source text):
 ```text
 key=1,1001 sha256=d98c85eea0ce4b99e99e6c9d2a31ea7bc445a50922fd661977c9a1ac0c91e951
 key=1,1002 sha256=dc609389aa1fbbb17918e5b428666e7cc3cf4bf4ba8593d8a061dbfb4e0fc4a1
+key=1,1003 sha256=da4e40616336bdef287906daa43191011449e9c00dd8d4fa0aae3a9f823f82db
 ```
 
 ### 22. clanprofile_content
@@ -862,12 +893,19 @@ key=51402003 sha256=d796eabe3687b6f52e2a93b1004791ca26c6838a9613965ae4d4dbe3a348
 | --- | ---: |
 | name | 2 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, source rows < 3, no CDB resolution attempted.
+CDB resolution: resolved uniquely; zero ambiguity and zero divergent-twin warnings; candidate spec optional=True; twin_count=2; row_counts_consistent=true; content_consistent=true; matched tables: v1_3931b591dc43f0ac742248e6fdfc875fc6b33814a8f48e4f9dd1d807541465f6, v1_8917573dd16e7b968586975187408be9a47b0783b56d96ca9f1e51da98bb953c.
+
+| CDB v1 table | col_count | int_cols | text_cols | pk_arity | row_count | Row-count match | Schema delta vs source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| v1_3931b591dc43f0ac742248e6fdfc875fc6b33814a8f48e4f9dd1d807541465f6 | 17 | 12 | 3 | 1 | 2 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+| v1_8917573dd16e7b968586975187408be9a47b0783b56d96ca9f1e51da98bb953c | 17 | 12 | 3 | 1 | 2 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+Primary text anchor column mapping: source name -> CDB 2e1dd909fdb33b36f6fb50dac0211b7777faba9ba5fca2c1c9fbab54502252e1.
+Flags: candidate spec optional=True, selected anchor rows < 3, source rows < 3.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=4007 sha256=2d4a2c6ebafac0c6b515f9a47268f5683fe1fee241cd4a4a675e584176045413
+key=4008 sha256=b140ea6c3ba032a37089dedd074e2d712ba235904fbd9a2e93167b1bed4691ab
 ```
 
 ### 31. event_gacha_data
@@ -1249,12 +1287,20 @@ key=1003 sha256=d62eb3ae22d877de33fa1b0201c5ddabc3615efc93be56749691818ba9d193ad
 | --- | ---: |
 | quest_name | 95 |
 
-CDB resolution: not resolved; fewer_than_two_distinct_anchor_values.
-Flags: candidate spec not created, no CDB resolution attempted.
+CDB resolution: resolved uniquely; zero ambiguity and zero divergent-twin warnings; candidate spec optional=True; twin_count=2; row_counts_consistent=true; content_consistent=true; matched tables: v1_3739ab112a725e6c2785330f980c15ca9f423b9808e27f1cc4446b169db68239, v1_3a7bfd7a5585c815bd536304f6cab14c9fc62d9955b77b060ad6cd1dda7841bb.
+
+| CDB v1 table | col_count | int_cols | text_cols | pk_arity | row_count | Row-count match | Schema delta vs source |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| v1_3739ab112a725e6c2785330f980c15ca9f423b9808e27f1cc4446b169db68239 | 25 | 16 | 3 | 1 | 95 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+| v1_3a7bfd7a5585c815bd536304f6cab14c9fc62d9955b77b060ad6cd1dda7841bb | 25 | 16 | 3 | 1 | 95 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
+Primary text anchor column mapping: source quest_name -> CDB 4c6bf560708f21a84b0fd4334a131815ad134ffc7322b2b1fee29e4c4635808a.
+Flags: candidate spec optional=True.
 
 Verified SHA-256 anchor block (no source text):
 ```text
-No usable numeric anchors.
+key=770330101 sha256=0831606c4539c8a34a2d030dae7f5c4ba49373490028cf8e26b99233b959729c
+key=770330102 sha256=4db3ce0d43e60da639415cc64afda736cd714bac45c0d55da8905c35b554fd87
+key=770330201 sha256=ed23579f811ac8815fc58b94175d0ca6abfbfef921fbf3f8f0a0911306295afd
 ```
 
 ### 46. labyrinth_mission
@@ -1621,6 +1667,7 @@ Verified SHA-256 anchor block (no source text):
 ```text
 key=20201001 sha256=30f3254304a8f110510ffe5b54850de47bc5f71dd4f9b4725edad27393c3e288
 key=20202001 sha256=a424e5f834b3f015732b256692e20b936955c18aaf1244919e42cf2f82f1ab9b
+key=20201002 sha256=b2582df02f79cebccdc30cb626a27728b91a75c002ee1ecc4f2669510b7212b7
 ```
 
 ### 60. prizegacha_sp_detail
@@ -1927,7 +1974,7 @@ CDB resolution: resolved uniquely; zero ambiguity and zero divergent-twin warnin
 | v1_0773fb2b88782206eef7195d59d3350fbe0a1c00605a8b7564519db808571915 | 3 | 1 | 2 | 1 | 2 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
 | v1_1da5a4a1b86045736f74347fb7550e46858307ff91d8069134b76943f1f6c572 | 3 | 1 | 2 | 1 | 2 | yes | columns +0; INTEGER +0; TEXT +0; PK arity +0 |
 Primary text anchor column mapping: source description -> CDB f75514b6b57042372ac1132784663d412efbff80de8382195e6accfd206573ec.
-Flags: candidate spec optional=True, source rows < 3.
+Flags: candidate spec optional=True, selected anchor rows < 3, source rows < 3.
 
 Verified SHA-256 anchor block (no source text):
 ```text
@@ -2599,7 +2646,7 @@ Rows are ranked by unique source rows containing at least one eligible user-faci
 
 - Existing mapper inventory: 21 text-table specs plus unit_data are excluded from the uncovered census.
 - Priority-group tables with JP in any declared TEXT field: 99; user-facing candidates probed: 92.
-- Candidate resolver specs: 85; uniquely resolved candidates: 79; unresolved: 6.
+- Candidate resolver specs: 92; uniquely resolved candidates: 84; unresolved: 8.
 - Resolver warnings: 0; see per-table twin counts and consistency flags above.
 - Anchors are cryptographic fingerprints only; they do not publish, reconstruct, or expose source strings.
 - Probe scope is this exact fixture pair and current cff0207d Beta source snapshot; results are not runtime export verification.

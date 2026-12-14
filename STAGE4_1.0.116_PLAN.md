@@ -1,6 +1,6 @@
 # Kyouka Stage 4 for v1.0.116
 
-Show which file is downloading, warn before risky actions and report how many bytes arrived. Keep raw files by default and limit optional cleanup to a successful standard download.
+Show which file is downloading, warn before risky actions and report how many bytes arrived. Keep raw files by default and limit optional cleanup to one successful standard Filter run at a time. Download Queue always retains the raw files.
 
 This draft rebases the [four deferred changes](./RELEASE_1.0.113_PLAN.md) onto [Beta v1.0.115 at cd97ae0a](https://github.com/ImaterialC/Kyouka-Asset-Explorer-Beta/tree/cd97ae0a71ccf49f789fbb42ab6d36f48358e6c8). The release target is **1.0.116**.
 
@@ -14,13 +14,33 @@ This draft rebases the [four deferred changes](./RELEASE_1.0.113_PLAN.md) onto [
 
 ### 2. Make “Delete raw file after conversion” opt-in
 
-- **Queue Mode always keeps raw files.** This covers Explorer and Metadata selections even when every conversion succeeds. Hide the checkbox in `src/ui/download_right_panel.py` whenever `queue_mode_active` is true. Queue can share the standard panel, so checking `panel_mode` alone is unsafe.
-- **Enforce the boundary at dispatch and in the pipeline.** In `src/gui.py`, keep `_download_metadata_queue()` on all bundle content and force cleanup off in its run settings. In `src/dataminer.py`, pass no deletion permission from `download_cdn_assets()` to `_run_pipeline()`, even if the caller supplies a stale true flag. Let `reconcile_queue_after_run()` remove resolved entries from the selection and retain unresolved identities for retry. Neither action deletes files.
-- **Standard Filter runs only.** Propose a separate permission for one run, passed from `_start_download()` through `datamine()` after explicit consent. Require enabled, supported conversion. Delta (`_download_delta_selection`), CDB and signatures (G-07), offline Local Converter, CLI and retries get no permission. Check the actual target kind as well as the mode.
-- **Settings and presets.** Default `delete_raw_after_convert` to false. A missing or malformed value must stay off. Preserve existing `user_presets.json` recipes and legacy filter defaults. Check `src/config.py`, `src/preset_store.py` and `src/preset_capabilities.py`. Never let `_apply_saved_settings()`, `_apply_saved_preset()`, `_save_current_preset()` or `_push_quick_settings()` grant permission silently.
-- **Mode changes and G-12.** Project the control via `_render_download_workspace()` and `apply_capability(..., queue_mode_active=queued)`. Clear any pending consent on entering Queue. Guard callbacks while busy and let `_set_busy(False)` restore the current mode without parking the queue or enabling deletion.
-- **Proposed timing.** In `_process_conversion_result()`, record only fresh downloads with verified output, a positive converted count and no errors. Wait for workers, inventory, scans and final writes to succeed. Carry forward preview failures. Cancellation or any worker, inventory or scan error vetoes cleanup, even after positive output. Recheck raw identity and cancellation before removal. Keep skipped, zero-output and retry-dependent inputs. Leave the existing content-profile exclusion policy separate. Warn on unlink failure and preserve retry filters, literal flags and profiles.
-- **Regression case.** Start with a checked Filter option, switch to Queue and convert two exact targets. Assert both raw files are byte-identical to their downloads and both resolved entries leave the queue. Repeat with a stale preset, a failed scan and late cancellation. Check raw retention, unresolved identities and the return to Filter in `test_gui_settings_and_presets.py`, `test_download_handoff.py`, `test_preset_capabilities_and_ui.py` and `test_pipelined_dataminer.py`.
+**Reset after every run.** The checkbox starts unchecked. Checking it authorizes only the next eligible standard Filter run. A second run with identical targets must keep the raw files unless the user checks it again.
+
+| Entry point | Effective behavior |
+| --- | --- |
+| Standard Filter with supported conversion enabled | Allow a fresh opt-in for this run only. |
+| Download Queue from Explorer or Metadata | Always retain raw files, including after successful conversion. Hide the checkbox. |
+| Delta, CDB and signatures (G-07), offline Local Converter, CLI and retries | Never grant cleanup permission. Preserve existing processing and recovery behavior. |
+
+**Proposed wiring in `src/gui.py` and `src/ui/download_right_panel.py`**
+
+- Keep the checkbox in a transient Tk variable. Use `_render_download_workspace()` and `apply_capability(..., queue_mode_active=queued)` to project availability. Clear it on entry to Queue, loss of conversion eligibility, replacement of the active target or application of a saved preset. A highlighted preset alone does not change the applied target.
+- In `_start_download()`, check the mode, actual target and sanitized settings from `_settings_for_current_target()`. After validation and any required confirmation, capture the choice in a local boolean and immediately clear the checkbox on the Tk thread before `_run_in_background()`. Pass the captured value only to this task. Never read widgets in the worker.
+- Respect the G-12 busy lock. A startup exception, cancellation, worker failure or successful finish must leave the next run unchecked. Clear before dispatch because both terminal paths in `_handle_ui_event()` call `_set_busy(False)` before callbacks. Restoring widget availability must never restore consent.
+- Keep the choice out of `RuntimeSettings`, `_push_quick_settings()`, `_save_current_preset()` and retry records. Ignore any stray `delete_raw_after_convert` field on load. Neither `_apply_saved_settings()` nor `_apply_saved_preset()` may arm the control. No schema migration is needed in `src/config.py` or `src/preset_store.py`. Preserve legacy `user_presets.json` filters, literal flags, profiles and defaults.
+- Keep `_download_metadata_queue()` on all bundle content. Queue shares the standard panel and takes a separate path through `download_cdn_assets()`. Leave cleanup disabled there and in `_download_delta_selection()`, `_start_local_convert()` and `retry_failed()`. Let `reconcile_queue_after_run()` remove resolved entries from the selection while retaining unresolved identities for retry.
+
+**Proposed cleanup in `src/dataminer.py`**
+
+- Pass a keyword-only `delete_raw_after_convert=False` from `datamine()` to `_run_pipeline()`. Only the eligible standard GUI task may supply true. Reject CDB and unsupported kinds independently of the GUI. Preserve normal capability sanitization in `src/preset_capabilities.py`.
+- In `_process_conversion_result()`, record bounded candidate metadata only. Require a fresh download, positive converted count, verified output and no worker errors. Keep skipped, zero-output and retry-dependent inputs. Leave the existing content-profile exclusion policy separate.
+- Defer deletion until all workers finish, the index and failure records are saved and the final cancellation check passes. Carry forward preview failures. Cancellation, worker errors, broken pools, inventory or scan failures, or uncertain final writes veto cleanup even after positive output. Recheck raw identity and cancellation before removal. Warn on unlink failure without changing successful conversion counts.
+
+**Regression cases**
+
+- Run the same standard download twice with fresh downloads both times. Opt in only for the first. Verify that only the first can remove a raw file. Repeat after cancellation, startup error, worker failure, zero output, late scan failure, preset reload and application restart. Assert the setting never appears in newly saved settings or presets.
+- Check the option in Filter, switch to Queue and convert two exact targets. Verify both raw files match their original bytes and both resolved entries leave the queue. Repeat with stale settings, a failed scan and late cancellation. Verify unresolved identities remain retryable and returning to Filter leaves the box unchecked.
+- Cover these paths in `test_gui_settings_and_presets.py`, `test_download_handoff.py`, `test_preset_capabilities_and_ui.py`, `test_pipelined_dataminer.py` and `test_download_reliability.py`.
 
 ### 3. Warn about risky controls
 
@@ -45,4 +65,4 @@ Use `HoverTooltip` and existing injected tooltip callbacks. Lead with ⚠️ and
 
 ## Open questions
 
-- For standard Filter downloads, should the checkbox reset after each run, or should settings and presets remember the preference and ask for confirmation before each cleanup-enabled run? Queue always keeps raw files either way.
+None remain on scope or deletion behavior. The wiring, palette and GIF budget above are implementation proposals.

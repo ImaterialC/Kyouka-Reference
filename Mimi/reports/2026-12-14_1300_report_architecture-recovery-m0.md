@@ -6,7 +6,7 @@
 - PR: #15, Draft, https://github.com/ImaterialC/Leave-it-to-Mimi/pull/15
 - Base SHA: `7393a2f8099c5e0ff36628ba15a94ae41280c68f`
 - Head SHA: `32b3188b76837b8b9b2f799022d9b8aa32cefb9e`
-- CI run: `49223165111`, Ubuntu passed; Windows in progress at report creation
+- CI run: `49223165111`, Ubuntu and Windows passed
 - Verification metrics: hygiene pass; Ruff pass; pytest pass; 9 files changed, 112 insertions and 1 deletion; docs only
 
 ## Delivered
@@ -22,7 +22,7 @@ Added ADR-0011 through ADR-0015, updated the ADR index and added Architecture Re
 
 ## CI
 
-GitHub Actions run `49223165111` on head `32b3188b76837b8b9b2f799022d9b8aa32cefb9e`. Ubuntu matrix job passed. Windows matrix job had completed hygiene and Ruff and was still running pytest when this report was written. Final Windows result requires follow-up verification.
+GitHub Actions run `49223165111` on head `32b3188b76837b8b9b2f799022d9b8aa32cefb9e`. Both `Validate (ubuntu-latest)` and `Validate (windows-latest)` passed on the exact head SHA.
 
 ## Evidence limitation
 

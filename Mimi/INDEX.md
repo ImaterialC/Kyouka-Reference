@@ -20,3 +20,4 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 | 2026-12-13 | Report | `reports/2026-12-13_report_t2-legacy-translation-census.md` | T2 census of 245,525 tracked global lines, local overlays and separate literal, regex and splitter evidence across 45,254 derived keys. |
 | 2026-12-13 | Report | `reports/2026-12-13_report_t2-xuat-migration-hazards.md` | T2 shipped XUAT precedence, path-change trials, Mimi parity gaps and reversible migration safeguards. |
 | 2026-12-13 | Schema | `reports/2026-12-13_schema_t2-legacy-mapping-contract.json` | T2 proposed mapping contract with six synthetic examples. No corpus text or migration authorization. |
+| 2026-12-14 | Plan | plans/2026-12-14_1300_plan_m1-master-v1-steward-inventory.md | Approved M1 plan for #14, including conservative restoration, C1/C2, audit and policy verification. |

@@ -36,3 +36,5 @@ The supplied recovery brief gave DLL SHA-256 only as the prefix `f64f0d2d...` an
 - Specified the canonical composite key orders and DR-02 read-only target preview boundary.
 - Local hygiene, Ruff, pytest, diff check, and relative Markdown link checks passed.
 - CI run `49265689782`: Ubuntu passed. Windows was still running pytest when this note was appended.
+
+CI run `49265689782` completed successfully. Both `Validate (ubuntu-latest)` and `Validate (windows-latest)` passed on head `05cb649c4a14667c9367bdc3fc62ace248d12405`.

@@ -17,7 +17,7 @@ Decode outcome: `partial` (`exit_code=2`; signature skipped by request). SQLite 
 
 ## Option A definitions
 
-All 18 new specs set `optional=True`. `unit_id_column` is set only when an integer column was confirmed against `unit_data.unit_id`; `caravan_buddy.unit_id` qualifies (96/96 non-null values match) and has three scalar value anchors. Each export field has three ascending-PK anchors with distinct text values where possible. Where first distinct samples collided, the earliest deterministic ascending-PK set that restored the existing bijection threshold was selected. Digests use `anchor_digest` for single-column keys or `anchor_digest_composite` for composite keys.
+All 18 new specs set `optional=True`. `talent_quest_enemy_parameter.unit_id` is INTEGER (2,568/2,568 integer values) but none match `unit_data.unit_id`; `abyss_enemy_parameter.unit_id` is INTEGER (1,462/1,462 integer values) but none match. Both keep `unit_id_column=None`. `caravan_buddy.unit_id` is INTEGER and all 96/96 non-null values match `unit_data.unit_id`; it uses `unit_id_column="unit_id"` plus three scalar value anchors. Each export field has three ascending-PK anchors with distinct text values where possible. Where first distinct samples collided, the earliest deterministic ascending-PK set that restored the existing bijection threshold was selected. Digests use `anchor_digest` for single-column keys or `anchor_digest_composite` for composite keys.
 
 ```python
 from src.cdb_anchor_map import AnchorDigestPair, CompositeAnchorDigestPair, TableAnchorSpec

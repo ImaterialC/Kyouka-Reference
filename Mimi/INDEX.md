@@ -22,3 +22,5 @@ Canonical delivery index for Mimi plans (`plans/`), tempering/audit/walkthrough 
 | 2026-12-14 | Report | `reports/2026-12-14_1240_report_architecture-recovery-consolidated.md` | **Consolidated Architecture Recovery Report** (Phases 0–5 synthesis of T0, T1, T2, and both Phase 2 Independent Reviews; Contracts `C1`–`C4`; Safe Migration & Workspace Design; Revised Roadmap `M0`–`M4`) |
 | 2026-12-14 | Report | `reports/2026-12-14_1240_report_phase3-category-policy-and-provenance.md` | **Phase 3 Deliverables** (`category-policy-v1`, 5-axis `quality-vs-migration-status`, and `provenance-contract` with HTML-ready `text` + `texture` ledger envelope) |
 | 2026-12-14 | Report | `reports/2026-12-14_1240_report_architecture-recovery-decision-register-final.md` | **Finalized Decision Register (`DR-01`–`DR-09`)** — Maintainer Approval Gate required before unlocking Phase 4 implementation |
+
+| 2026-12-15 | Plan | `plans/2026-12-15_1416_plan_pr18-m2-audit-remediation.md` | Draft PR #18 (Milestone M2) remediation plan closing all 14 P1 (`H01`–`H14`) and 6 P2 (`M01`–`M06`) independent audit findings across Waves A–D |

@@ -119,4 +119,3 @@ Non-TEXT-affinity JP columns: none.
 - Unexpected-name table `sqlite_stat1` is reported separately and excluded from residual v1 deduplication.
 - Report includes schemas and metrics only; raw cell text is omitted.
 - No files were written to Beta or Reference sample/. Input SHA-256 remained unchanged.
-
